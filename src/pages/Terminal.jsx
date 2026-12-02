@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import useDocumentHead from '../lib/useDocumentHead';
 
 /*
-  Ledger Terminal tab. The terminal itself is a standalone page in public/terminal/
+  Ledger Terminal tab. The terminal itself is a standalone page in public/terminal-app/
   (its data files are rebuilt daily by terminal/build_data.py in the deploy workflow).
   It is shown here in a same-origin iframe that grows to its content height, so the
   whole page scrolls normally under the site header. Its own #/ route is mirrored in
@@ -19,7 +19,7 @@ export default function Terminal() {
   const frame = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const [src] = useState(() => `${BASE}terminal/index.html${location.hash || ''}`);
+  const [src] = useState(() => `${BASE}terminal-app/index.html${location.hash || ''}`);
   const [height, setHeight] = useState(900);
 
   // grow the iframe to the height of the terminal page

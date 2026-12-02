@@ -8,5 +8,5 @@ dist-ssr
 .DS_Store
 
 # Ledger Terminal data is rebuilt by the deploy workflow
-public/terminal/data/
+public/terminal-app/data/
 __pycache__/

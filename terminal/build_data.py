@@ -1,5 +1,5 @@
 """
-Builds the data files for the Terminal tab on atrail.online (public/terminal/data/).
+Builds the data files for the Terminal tab on atrail.online (public/terminal-app/data/).
 
 GitHub Pages can only serve files, so instead of the local Ledger Terminal's Python server
 this script runs once a day (GitHub Actions, see .github/workflows/deploy.yml) and writes:
@@ -32,7 +32,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import sec_std  # noqa: E402
 
-OUT = os.path.normpath(os.path.join(HERE, "..", "public", "terminal", "data"))
+# Served at /terminal-app/ (a folder named "terminal" would clash with the site's /terminal page on GitHub Pages)
+OUT = os.path.normpath(os.path.join(HERE, "..", "public", "terminal-app", "data"))
 # The SEC asks every program to identify itself with a name and a contact address.
 UA = os.environ.get("SEC_USER_AGENT") or "Atrail Terminal (atrail.online) research"
 

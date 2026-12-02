@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: 20
 
-      # Ledger Terminal data (public/terminal/data). The cache lets a normal push reuse
+      # Ledger Terminal data (public/terminal-app/data). The cache lets a normal push reuse
       # today's data instead of downloading every company again; the daily run refreshes it.
       - uses: actions/setup-python@v5
         with:
@@ -33,7 +33,7 @@ jobs:
       - name: Restore terminal data
         uses: actions/cache/restore@v4
         with:
-          path: public/terminal/data
+          path: public/terminal-app/data
           key: terminal-data-${{ github.run_id }}
           restore-keys: terminal-data-
       - name: Build terminal data (SEC EDGAR + FRED)
@@ -45,7 +45,7 @@ jobs:
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: public/terminal/data
+          path: public/terminal-app/data
           key: terminal-data-${{ github.run_id }}
 
       - run: npm ci
