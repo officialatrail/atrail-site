@@ -326,7 +326,7 @@ export default function AddIn() {
 
               <div>
                 <div className="flex items-center gap-2 mb-4">
-                  <span className="font-rubik text-xs font-bold bg-brand-600/10 text-brand-600 dark:text-brand-400 px-3 py-1 rounded-full">Option B</span>
+                  <span className="font-rubik text-xs font-bold bg-brand-700 text-white px-3 py-1 rounded-full">Option B</span>
                   <h3 className="font-rubik font-bold text-zinc-900 dark:text-white">Permanent install — recommended</h3>
                 </div>
                 <ol className="space-y-3">

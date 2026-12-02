@@ -69,8 +69,8 @@ const Features = () => {
                       onError={() => setBroken((b) => ({ ...b, [pillar.title]: true }))}
                     />
                   ) : (
-                    <div className="w-full h-full bg-brand-50 dark:bg-brand-900/40 flex items-center justify-center">
-                      {Icon && <Icon className="w-12 h-12 text-brand-600 dark:text-brand-400" />}
+                    <div className="w-full h-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center">
+                      {Icon && <Icon className="w-12 h-12 text-zinc-700 dark:text-zinc-300" />}
                     </div>
                   )}
                 </div>

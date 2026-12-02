@@ -110,7 +110,14 @@ function timeAgo(iso) {
 }
 const periodLabel = p => p.replace(/^FY(\d{4})Q(\d)$/, (_, y, q) => `Q${q} FY${y.slice(2)}`);
 const initials = (t) => t.replace(/[^A-Z]/g, '').slice(0, 4) || t.slice(0, 3);
-const avatar = (t, lg) => el('div', { class: `avatar${lg ? ' lg' : ''}${initials(t).length > 3 ? ' s4' : ''}` }, initials(t));
+// Company logo (saved daily into data/logos by build_data.py); falls back to the ticker if there is none.
+const avatar = (t, lg) => {
+  const box = el('div', { class: `avatar logo${lg ? ' lg' : ''}` });
+  const img = el('img', { src: `${DATA}logos/${t}.png`, alt: '', loading: 'lazy' });
+  img.onerror = () => { box.className = `avatar${lg ? ' lg' : ''}${initials(t).length > 3 ? ' s4' : ''}`; box.textContent = initials(t); };
+  box.append(img);
+  return box;
+};
 async function getCo(t, force) { t = t.toUpperCase(); if (!force && S.co[t]) return S.co[t]; S.co[t] = await api('company/' + t); return S.co[t]; }
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 function fyeText(f) { if (!f) return '—'; return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+f.slice(0, 2) - 1] + ' ' + (+f.slice(2)); }
@@ -118,7 +125,8 @@ function fyeText(f) { if (!f) return '—'; return ['Jan', 'Feb', 'Mar', 'Apr', 
 const titleCase = s => {
   if (!s) return s;
   s = s.replace(/\s*\/[A-Za-z]{1,4}\/?\s*$/, '').trim();
-  return s === s.toUpperCase() ? s.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase()) : s;
+  const words = s.split(/\s+/), caps = words.filter(w => /[A-Z]{2,}/.test(w) && w === w.toUpperCase()).length;
+  return caps * 2 >= words.length ? s.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase()) : s;
 };
 // "Eli Lilly & Co" -> "Eli Lilly", "Tesla, Inc." -> "Tesla", "Meta Platforms, Inc." -> "Meta"
 const shortName = s => {
@@ -277,7 +285,7 @@ function attachSearch(input, results, onPick) {
   let items = [], idx = 0, timer;
   const render = () => {
     results.innerHTML = '';
-    items.forEach((r, i) => results.append(el('div', { class: 'opt' + (i === idx ? ' active' : ''), onmousedown: e => { e.preventDefault(); pick(r.ticker); } }, el('b', {}, r.ticker), el('span', {}, titleCase(r.name)))));
+    items.forEach((r, i) => results.append(el('div', { class: 'opt' + (i === idx ? ' active' : ''), onmousedown: e => { e.preventDefault(); pick(r.ticker); } }, (() => { const a = avatar(r.ticker); a.classList.add('xs'); return a; })(), el('b', {}, r.ticker), el('span', {}, titleCase(r.name)))));
     results.hidden = !items.length;
   };
   const pick = t => { results.hidden = true; input.value = ''; input.blur(); onPick(t.toUpperCase()); };
@@ -741,11 +749,26 @@ function downloadCsv(parts, state, info, filename) {
   const a = el('a', { href: URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/csv' })), download: filename + '.csv' }); document.body.append(a); a.click(); a.remove();
 }
 function exportBar(getParts, state, info, filename, redraw, extra, liveUrl) {
-  return el('div', { class: 'tablebar' },
-    el('button', { class: 'xl-btn', title: 'Copies the numbers as real data: each value goes into its own Excel cell. Paste with Ctrl+V.', onclick: () => copyForExcel(getParts(), state) }, svgUse('xl'), 'Copy to Excel'),
-    liveUrl && el('button', { class: 'btn sm', title: 'One formula for ONE cell. Excel downloads this statement from atrail.online and fills the rows and columns itself (Excel 365 / 2021+). Recalculate to refresh.', onclick: () => copyFormula(liveUrl()) }, icon(IC.refresh), 'Excel formula (live)'),
-    el('button', { class: 'btn sm', title: 'Plain CSV of the visible rows', onclick: () => downloadCsv(getParts(), state, info(), filename()) }, icon(IC.csv), 'CSV'),
+  // "Excel formula" opens a small panel: the formula itself, a Copy button and what it does.
+  const panel = el('div', { class: 'xl-panel', hidden: true });
+  const togglePanel = () => {
+    if (!panel.hidden) { panel.hidden = true; return; }
+    const url = liveUrl(), f = xlFormula(url);
+    panel.innerHTML = '';
+    panel.append(
+      el('p', {}, 'Paste this formula into one empty cell in Excel. Excel downloads this table from atrail.online and fills the rows and columns below and to the right. It refreshes when you recalculate (Excel 365 or 2021+, Windows).'),
+      el('code', {}, f),
+      el('div', { class: 'row' },
+        el('button', { class: 'xl-btn', onclick: () => copyText(f, 'Formula copied. Paste it into one cell in Excel') }, svgUse('xl'), 'Copy formula'),
+        el('span', { class: 'tiny muted' }, 'Google Sheets: =IMPORTDATA("' + url + '")')));
+    panel.hidden = false;
+  };
+  const bar = el('div', { class: 'tablebar' },
+    el('button', { class: 'xl-btn', title: 'Copies the numbers as plain data, one value per Excel cell. Paste with Ctrl+V.', onclick: () => copyForExcel(getParts(), state) }, svgUse('xl'), 'Copy to Excel'),
+    liveUrl && el('button', { class: 'xl-btn ghost', title: 'A formula that pulls this table into Excel and keeps it up to date', onclick: togglePanel }, svgUse('xl'), 'Excel formula'),
+    el('button', { class: 'btn sm', title: 'Plain CSV of the visible rows', onclick: () => downloadCsv(getParts(), state, info(), filename()) }, icon(IC.csv), 'Download CSV'),
     el('span', { class: 'spacer' }), extra || null, levelButtons(state, redraw));
+  return liveUrl ? el('div', {}, bar, panel) : bar;
 }
 function viewControls(state, redraw, { freqOk = true, st }) {
   const opts = (key, list) => el('select', { onchange: e => { state[key] = e.target.value; redraw(); } }, list.map(([v, l]) => el('option', { value: v, selected: String(state[key]) === String(v) }, l)));
@@ -881,13 +904,31 @@ async function coCompare(body, co) {
     destroyCharts(); tableCard.innerHTML = '';
     if (C.view === 'qoq' && C.freq !== 'quarterly') C.view = 'values';
     const ent = entries(C.st, C.st === 'balance' ? (F.pres.balance === 'account' ? 'report' : F.pres.balance) : C.st === 'income' ? F.pres.income : null);
-    const n = C.mode === 'latest' ? 1 : +C.years;
+    // Periods per company: the latest N by default, or the From/To range picked for that company.
+    C.ranges = C.ranges || {};
+    if (C.rangesFreq !== C.freq) { C.ranges = {}; C.rangesFreq = C.freq; }   // period names differ by frequency
+    const pick = c => {
+      const all = c.periods[C.freq], r = C.ranges[c.meta.ticker];
+      if (C.mode === 'latest') return all.slice(-1);
+      if (r && (r.from || r.to)) return all.filter(p => (!r.from || p >= r.from) && (!r.to || p <= r.to));
+      return all.slice(-(+C.years));
+    };
     const cols = [], groups = [];
-    cos.forEach(c => { const ps = c.periods[C.freq].slice(-n); ps.forEach(p => cols.push({ co: c, p, label: C.mode === 'latest' ? `${c.meta.ticker} · ${periodLabel(p)}` : periodLabel(p) })); if (C.mode !== 'latest') groups.push({ label: c.meta.ticker, span: ps.length }); });
+    cos.forEach(c => { const ps = pick(c); ps.forEach(p => cols.push({ co: c, p, label: C.mode === 'latest' ? `${c.meta.ticker}, ${periodLabel(p)}` : periodLabel(p) })); if (C.mode !== 'latest') groups.push({ label: c.meta.ticker, span: ps.length }); });
+    const n = C.mode === 'latest' ? 1 : Math.max(1, ...groups.map(g => g.span));
+    const rangeRow = c => {
+      const t = c.meta.ticker, all = c.periods[C.freq], r = C.ranges[t] || {}, cur = pick(c);
+      const sel = (key, val) => el('select', { onchange: e => { C.ranges[t] = { ...(C.ranges[t] || { from: cur[0], to: cur.at(-1) }), [key]: e.target.value }; draw(); } },
+        [...all].reverse().map(p => el('option', { value: p, selected: p === val }, periodLabel(p))));
+      return el('div', { class: 'range-row' }, avatar(t), el('b', {}, t),
+        el('label', { class: 'field inline' }, el('span', {}, 'From'), sel('from', r.from || cur[0])),
+        el('label', { class: 'field inline' }, el('span', {}, 'To'), sel('to', r.to || cur.at(-1))),
+        el('span', { class: 'tiny muted' }, `Fiscal year ends ${fyeText(c.meta.fiscalYearEnd)}`));
+    };
     const mdl = model(cos, ent, cols, C, C.freq);
     const parts = [{ mdl, groups: C.mode === 'latest' ? null : groups, corner: ST_NAMES[C.st] }];
     const info = () => ({ title: `${ST_NAMES[C.st]} comparison — ${cos.map(c => c.meta.ticker).join(', ')}`, sheet: 'Comparison',
-      subtitle: `${C.freq === 'ttm' ? 'Trailing twelve months' : C.freq === 'annual' ? 'Annual' : 'Quarterly'} · ${C.mode === 'latest' ? 'latest period of each company' : `last ${n} periods each`} · ${C.view === 'values' ? UNIT_NAME[mdl.unit] : viewName(C.view)}`,
+      subtitle: `${C.freq === 'ttm' ? 'Trailing twelve months' : C.freq === 'annual' ? 'Annual' : 'Quarterly'} · ${C.mode === 'latest' ? 'latest period of each company' : 'chosen periods for each company'} · ${C.view === 'values' ? UNIT_NAME[mdl.unit] : viewName(C.view)}`,
       source: 'Source: SEC EDGAR filings, standardised by Ledger Terminal. Fiscal years differ by company; each column shows its own fiscal period.' });
     tableCard.append(
       el('div', { class: 'toolbar' },
@@ -896,11 +937,15 @@ async function coCompare(body, co) {
         seg(C, 'freq', [['annual', 'Annual'], ['quarterly', 'Quarterly'], ['ttm', 'TTM']], draw)),
       el('div', { class: 'toolbar', style: 'margin-top:16px' },
         el('label', { class: 'field' }, el('span', {}, 'Columns'), el('select', { onchange: e => { C.mode = e.target.value; draw(); } }, [['latest', 'Latest period of each'], ['multi', 'Several periods each']].map(([v, l]) => el('option', { value: v, selected: C.mode === v }, l)))),
-        C.mode === 'multi' && el('label', { class: 'field' }, el('span', {}, 'Periods each'), el('select', { onchange: e => { C.years = +e.target.value; draw(); } }, [2, 3, 4, 5].map(v => el('option', { value: v, selected: C.years === v }, v)))),
+        C.mode === 'multi' && el('label', { class: 'field' }, el('span', {}, 'Default periods each'), el('select', { onchange: e => { C.years = +e.target.value; C.ranges = {}; draw(); } }, [2, 3, 4, 5, 8, 10].map(v => el('option', { value: v, selected: +C.years === v }, v)))),
         ...viewControls(C, draw, { freqOk: C.freq === 'quarterly', st: C.st })),
+      C.mode === 'multi' && el('div', { class: 'ranges' },
+        el('div', { class: 'small ink2' }, 'Choose the periods for each company. Each company reports on its own fiscal year, so the same label can cover different months.'),
+        ...cos.map(rangeRow)),
       exportBar(() => parts, C, info, () => `compare_${cos.map(c => c.meta.ticker).join('-')}_${C.st}`, draw),
       renderTable(mdl, C, { redraw: draw, selected: [C.sel], onSelect: id => { C.sel = id; draw(); }, groups: parts[0].groups, corner: ST_NAMES[C.st] }),
-      el('div', { class: 'table-note' }, el('span', {}, info().subtitle), el('span', {}, 'Tip: Vertical analysis (% of revenue) makes companies of different sizes comparable.')));
+      el('div', { class: 'table-note' }, el('span', {}, info().subtitle),
+        el('span', {}, 'Fiscal year ends: ' + cos.map(c => `${c.meta.ticker} ${fyeText(c.meta.fiscalYearEnd)}`).join(', '))));
     // chart of the selected line
     chartCard.innerHTML = '';
     const row = mdl.rows.find(r => r.id === C.sel) || mdl.rows.find(r => r.type === 'row');

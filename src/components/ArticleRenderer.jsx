@@ -36,7 +36,7 @@ const markdownComponents = {
   ),
   code: ({ node, inline, ...props }) =>
     inline ? (
-      <code className="bg-brand-50 dark:bg-zinc-800 text-brand-700 dark:text-brand-300 px-1.5 py-0.5 rounded text-[0.9em] font-mono" {...props} />
+      <code className="bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 px-1.5 py-0.5 rounded text-[0.9em] font-mono" {...props} />
     ) : (
       <code className="block bg-zinc-900 text-zinc-100 rounded-xl p-5 text-sm font-mono overflow-x-auto" {...props} />
     ),
@@ -46,7 +46,7 @@ const markdownComponents = {
       <table className="w-full text-left border-collapse" {...props} />
     </div>
   ),
-  thead: ({ node, ...props }) => <thead className="bg-brand-50 dark:bg-zinc-800" {...props} />,
+  thead: ({ node, ...props }) => <thead className="bg-zinc-100 dark:bg-zinc-800" {...props} />,
   th: ({ node, ...props }) => <th className="px-4 py-3 text-sm font-bold text-zinc-700 dark:text-zinc-200 border-b border-slate-200 dark:border-zinc-700" {...props} />,
   td: ({ node, ...props }) => <td className="font-rubik px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800" {...props} />,
   strong: ({ node, ...props }) => <strong className="font-bold text-zinc-900 dark:text-white" {...props} />,

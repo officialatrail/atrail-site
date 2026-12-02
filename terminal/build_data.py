@@ -174,6 +174,26 @@ def write_xl(co):
                 f.write("\n".join(",".join(r) for r in rows))
 
 
+def fetch_logo(ticker):
+    """Company logo saved as data/logos/<TICKER>.png (downloaded once, then kept). Returns True if present."""
+    p = os.path.join(OUT, "logos", f"{ticker}.png")
+    if os.path.exists(p) and os.path.getsize(p) > 200:
+        return True
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    try:
+        req = urllib.request.Request(f"https://financialmodelingprep.com/image-stock/{ticker}.png",
+                                     headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            b = r.read()
+            if r.headers.get("Content-Type", "").startswith("image/") and len(b) > 200:
+                with open(p, "wb") as f:
+                    f.write(b)
+                return True
+    except Exception:
+        pass
+    return False
+
+
 def summary(co):
     T, ps = co["data"]["ttm"], co["periods"]["ttm"]
     # latest TTM period that has revenue (a company's newest quarter can be missing a line)
@@ -216,6 +236,7 @@ def build_companies(n, max_age):
         write_xl(co)
         s = summary(co)
         s["aliases"] = [t for t in by_cik[r["cik"]] if t != r["ticker"]]
+        s["logo"] = fetch_logo(r["ticker"])
         out.append(s)
     # drop company files that fell out of the list
     keep = {c["ticker"] for c in out}

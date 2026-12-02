@@ -88,7 +88,7 @@ export default function About() {
             <h2 className="text-2xl font-bold text-zinc-900 dark:text-white mb-6">Focus Areas</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {about.focusAreas.map((area) => (
-                <div key={area} className="flex items-start gap-3 bg-brand-50 dark:bg-zinc-900 rounded-xl p-5">
+                <div key={area} className="flex items-start gap-3 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5">
                   <span className="mt-1 w-2 h-2 rounded-full bg-brand-600 dark:bg-brand-400 shrink-0" />
                   <span className="text-zinc-700 dark:text-zinc-300 font-medium">{area}</span>
                 </div>
