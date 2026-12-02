@@ -114,7 +114,17 @@ const avatar = (t, lg) => el('div', { class: `avatar${lg ? ' lg' : ''}${initials
 async function getCo(t, force) { t = t.toUpperCase(); if (!force && S.co[t]) return S.co[t]; S.co[t] = await api('company/' + t); return S.co[t]; }
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 function fyeText(f) { if (!f) return '—'; return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+f.slice(0, 2) - 1] + ' ' + (+f.slice(2)); }
-const titleCase = s => s && s === s.toUpperCase() ? s.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase()).replace(/\b(Inc|Corp|Co|Ltd|Plc)\b/g, m => m) : s;
+// SEC names carry filing suffixes ("Costco Wholesale Corp /New", "ABC Inc /DE/"): drop them, and title-case ALL-CAPS names
+const titleCase = s => {
+  if (!s) return s;
+  s = s.replace(/\s*\/[A-Za-z]{1,4}\/?\s*$/, '').trim();
+  return s === s.toUpperCase() ? s.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase()) : s;
+};
+// "Eli Lilly & Co" -> "Eli Lilly", "Tesla, Inc." -> "Tesla", "Meta Platforms, Inc." -> "Meta"
+const shortName = s => {
+  const w = titleCase(s).replace(/[,.]/g, '').split(/\s+/).filter(x => !/^(inc|corp|corporation|co|company|holdings?|ltd|plc|&|the|group|platforms|com|class|[a-c])$/i.test(x));
+  return w.slice(0, w[0] && w[0].length <= 4 ? 2 : 1).join(' ');
+};
 
 /* ================================================================== TradingView (free embeddable widgets: live price chart + news) */
 const TV_EX = { Nasdaq: 'NASDAQ', NYSE: 'NYSE', 'NYSE American': 'AMEX', 'NYSE Arca': 'AMEX', CBOE: 'CBOE' };
@@ -321,7 +331,7 @@ async function pageHome(main) {
       el('p', { class: 'ink2 small', style: 'margin:6px 0 0' }, 'The SEC financials are downloaded once a day. They will appear here after the next update. Macro data is already available under Macro.')));
   }
   if (popular.length) quick.append(el('span', { class: 'small muted', style: 'align-self:center;margin-right:4px' }, 'Popular:'),
-    ...popular.slice(0, 10).map(p => el('button', { class: 'pill', onclick: () => openCompany(p.ticker) }, el('b', {}, p.ticker), titleCase(p.name).split(' ')[0])));
+    ...popular.slice(0, 10).map(p => el('button', { class: 'pill', onclick: () => openCompany(p.ticker) }, el('b', {}, p.ticker), shortName(p.name))));
 
   // recently viewed (or the largest companies on first visit)
   const recent = store.get('lt-recent', []);
@@ -844,7 +854,7 @@ async function coCompare(body, co) {
   const drawPeers = () => {
     peersBox.innerHTML = '';
     if (!peers.length) peersBox.append(el('span', { class: 'small muted' }, 'No other listed companies share this industry code — add any company with the search box.'));
-    peers.forEach(p => { const on = list.includes(p.ticker); peersBox.append(el('button', { class: 'pill' + (on ? ' on' : ''), onclick: () => { list = on ? list.filter(x => x !== p.ticker) : [...list, p.ticker].slice(0, 5); save(); refresh(); } }, on ? '✓ ' : '+ ', el('b', {}, p.ticker), el('small', {}, titleCase(p.name).split(' ').slice(0, 2).join(' ')))); });
+    peers.forEach(p => { const on = list.includes(p.ticker); peersBox.append(el('button', { class: 'pill' + (on ? ' on' : ''), onclick: () => { list = on ? list.filter(x => x !== p.ticker) : [...list, p.ticker].slice(0, 5); save(); refresh(); } }, on ? '✓ ' : '+ ', el('b', {}, p.ticker), el('small', {}, shortName(p.name)))); });
   };
   const drawChips = () => {
     chipBox.innerHTML = '';
