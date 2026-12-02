@@ -28,6 +28,7 @@ import Account from './src/pages/Account.jsx';
 import PrivacyPolicy from './src/pages/PrivacyPolicy.jsx';
 import TermsOfService from './src/pages/TermsOfService.jsx';
 import AddIn from './src/pages/AddIn.jsx';
+import Terminal from './src/pages/Terminal.jsx';
 import NotFound from './src/pages/NotFound.jsx';
 
 function AnimatedRoutes() {
@@ -67,6 +68,7 @@ function AnimatedRoutes() {
           <Route path="/videos" element={<Videos />} />
           <Route path="/about" element={<About />} />
           <Route path="/addin" element={<AddIn />} />
+          <Route path="/terminal" element={<Terminal />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/terms" element={<TermsOfService />} />
           <Route path="*" element={<NotFound />} />

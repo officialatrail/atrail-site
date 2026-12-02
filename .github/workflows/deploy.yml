@@ -3,6 +3,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '30 9 * * *'   # every day 09:30 UTC: refresh the Terminal's SEC + FRED data
   workflow_dispatch:
 
 permissions:
@@ -22,6 +24,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+
+      # Ledger Terminal data (public/terminal/data). The cache lets a normal push reuse
+      # today's data instead of downloading every company again; the daily run refreshes it.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore terminal data
+        uses: actions/cache/restore@v4
+        with:
+          path: public/terminal/data
+          key: terminal-data-${{ github.run_id }}
+          restore-keys: terminal-data-
+      - name: Build terminal data (SEC EDGAR + FRED)
+        continue-on-error: true   # never let a SEC/FRED outage block a site deploy
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: python terminal/build_data.py --n 300 --max-age ${{ github.event_name == 'schedule' && '0' || '20' }}
+      - name: Save terminal data
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: public/terminal/data
+          key: terminal-data-${{ github.run_id }}
+
       - run: npm ci
       - run: npm run build
       - run: cp dist/index.html dist/404.html

@@ -75,6 +75,7 @@ const Header = () => {
   const navItems = [
     { label: 'Articles', href: '/articles' },
     { label: 'Videos', href: '/videos' },
+    { label: 'Terminal', href: '/terminal' },
     { label: 'Tools', href: '/tools', locked: true },
     { label: 'Prompts', href: '/prompts', locked: true },
     { label: 'Add-in', href: '/addin' },

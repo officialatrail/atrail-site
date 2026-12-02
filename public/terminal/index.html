@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger Terminal · Atrail</title>
+<meta name="description" content="Free company financials from SEC filings: standardised statements, peer comparison, charts, macro data and one-click Excel export.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+  /* inside atrail.online (iframe): the site's header and footer frame the page */
+  html.embed .nav { position: static; backdrop-filter: none; }
+  html.embed .foot, html.embed #theme-btn { display: none; }
+  @media (max-width: 760px) {
+    html.embed .nav-in { flex-wrap: wrap; gap: 10px 14px; padding: 10px 16px; }
+    html.embed .links { display: flex; margin: 0 0 0 auto; }
+    html.embed .nav-right { width: 100%; }
+    html.embed .search.mini { flex: 1; min-width: 0; }
+    html.embed .search.mini input { width: 100%; }
+  }
+  .co-card .p.stack { display: block; }
+  .co-card .p.stack .num { display: block; font-size: 22px; }
+  .co-card .p.stack .tiny { display: block; margin-top: 4px; }
+  html.embed .embed-status { display: flex; }
+  .embed-status { display: none; max-width: 1320px; margin: 8px auto 0; padding: 0 28px 28px; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+</style>
+<script>try{var e=window.parent!==window,t=localStorage.getItem(e?'atrail_theme':'lt-theme');if(e)document.documentElement.classList.add('embed');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(x){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="#/" aria-label="Ledger Terminal home">
+      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><use href="#lt-mark"/></svg>
+      <span>Ledger<span class="brand-t">Terminal</span></span>
+    </a>
+    <nav class="links">
+      <a href="#/" data-nav="home">Companies</a>
+      <a href="#/macro" data-nav="macro">Macro</a>
+    </nav>
+    <div class="nav-right">
+      <div class="search mini" id="nav-search-wrap">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="nav-search" type="search" placeholder="Search a company…  /" autocomplete="off" spellcheck="false" aria-label="Search companies">
+        <div class="results" hidden></div>
+      </div>
+      <button id="theme-btn" class="icon-btn" title="Light / dark mode" aria-label="Toggle dark mode">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main"></main>
+<div class="embed-status"><span id="status-embed"></span><span>Sources: SEC EDGAR and FRED. Not investment advice.</span></div>
+<footer class="foot">
+  <div class="foot-in">
+    <div>
+      <a class="brand light" href="#/"><svg class="mark" viewBox="0 0 40 40"><use href="#lt-mark"/></svg><span>Ledger<span class="brand-t">Terminal</span></span></a>
+      <p>Company financials straight from SEC EDGAR filings, cleaned into one standard format, with comparison, charts and one-click Excel export. Part of <a href="/" style="color:#22d97a">Atrail</a>.</p>
+    </div>
+    <div><h4>Explore</h4><a href="#/">Companies</a><a href="#/macro">Macro</a></div>
+    <div><h4>Data</h4><a href="https://www.sec.gov/edgar" target="_blank" rel="noopener">SEC EDGAR</a><a href="https://fred.stlouisfed.org" target="_blank" rel="noopener">FRED</a><span class="foot-note">Refreshed daily</span></div>
+  </div>
+  <div class="foot-bottom"><span id="status">…</span><span>Not investment advice.</span></div>
+</footer>
+<div id="toast" class="toast" hidden></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- LT monogram: a round face; the T's bar and stem run into the L's foot (one stroke), plus an eye dot -->
+    <symbol id="lt-mark" viewBox="0 0 40 40">
+      <circle cx="20" cy="20" r="19" fill="#0a9650"/>
+      <circle cx="20" cy="20" r="19" fill="none" stroke="#22d97a" stroke-opacity=".35" stroke-width="1.5"/>
+      <path d="M11 11.5h16.5v4.2h-6.1v12h7.4v4.3H17.2V15.7H11z" fill="#fff"/>
+      <circle cx="12.8" cy="23.4" r="2.6" fill="#22d97a"/>
+    </symbol>
+    <symbol id="xl" viewBox="0 0 24 24">
+      <rect x="7" y="3" width="15" height="18" rx="2" fill="#21a366"/>
+      <path d="M7 3h13a2 2 0 0 1 2 2v4H7z" fill="#33c481"/>
+      <path d="M7 15h15v4a2 2 0 0 1-2 2H7z" fill="#185c37"/>
+      <rect x="2" y="7" width="11" height="10" rx="1.6" fill="#107c41"/>
+      <path d="m4.7 9.3 2 2.7-2 2.7h1.6l1.2-1.8 1.2 1.8h1.6l-2-2.7 2-2.7H8.7L7.5 11 6.3 9.3z" fill="#fff"/>
+    </symbol>
+  </defs>
+</svg>
+<script src="vendor/chart.umd.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

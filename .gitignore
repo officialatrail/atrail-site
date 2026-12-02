@@ -6,3 +6,7 @@ dist-ssr
 .env.*.local
 *.log
 .DS_Store
+
+# Ledger Terminal data is rebuilt by the deploy workflow
+public/terminal/data/
+__pycache__/
