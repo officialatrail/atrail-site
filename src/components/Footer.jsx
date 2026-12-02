@@ -10,6 +10,7 @@ const Footer = () => {
       { name: 'Videos', href: '/videos' },
       { name: 'Terminal', href: '/terminal' },
       { name: 'Tools', href: '/tools' },
+      { name: 'Excel add-in', href: '/addin' },
       { name: 'Prompts', href: '/prompts' },
     ],
     Community: [

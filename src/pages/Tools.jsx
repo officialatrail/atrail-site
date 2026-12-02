@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 import ToolCard from '../components/ToolCard';
 import SearchSortBar from '../components/SearchSortBar';
 import { getTools, getLikeCount } from '../lib/contentStore';
-import AddInSection from '../components/AddInSection';
+import { Link } from 'react-router-dom';
 import { platforms } from '../lib/platformIcons';
 import useDocumentHead from '../lib/useDocumentHead';
 import Highlight from '../components/Highlight';
@@ -100,6 +100,24 @@ export default function Tools() {
             sortOptions={SORT_OPTIONS}
           />
 
+          {/* The Excel add-in lives here with the other tools instead of having its own menu item */}
+          <Link
+            to="/addin"
+            className="card-rich flex flex-col sm:flex-row sm:items-center gap-5 mb-10 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 p-6"
+          >
+            <img src={`${import.meta.env.BASE_URL}images/excel-logo-new.svg`} alt="" className="w-12 h-12 shrink-0" />
+            <div className="flex-1">
+              <h2 className="font-rubik text-lg font-bold text-zinc-900 dark:text-white">Atrail AI for Excel</h2>
+              <p className="font-rubik text-sm text-zinc-600 dark:text-zinc-400 mt-1 max-w-2xl">
+                A chat panel inside Excel that works with Claude, GPT-4, Gemini or any OpenRouter model, using your own API key.
+                Free for members.
+              </p>
+            </div>
+            <span className="shrink-0 self-start sm:self-center inline-flex items-center text-sm font-bold px-4 py-2 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-900">
+              Get the add-in
+            </span>
+          </Link>
+
           {filtered.length === 0 && search && (
             <p className="text-center text-zinc-400 dark:text-zinc-500 mb-12">No tools match "{search}".</p>
           )}
@@ -123,8 +141,6 @@ export default function Tools() {
 
         </div>
       </main>
-
-      <AddInSection />
 
       {activeVideo && (
         <motion.div

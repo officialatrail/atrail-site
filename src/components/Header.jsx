@@ -85,7 +85,6 @@ const Header = () => {
     { label: 'Terminal', href: '/terminal' },
     { label: 'Tools', href: '/tools', locked: true },
     { label: 'Prompts', href: '/prompts', locked: true },
-    { label: 'Add-in', href: '/addin' },
     { label: 'About', href: '/about' },
   ];
 
@@ -194,7 +193,7 @@ const Header = () => {
 
           <nav className="hidden md:flex items-center gap-8">
             {navItems.map((item) => {
-              const isActive = location.pathname === item.href;
+              const isActive = location.pathname === item.href || (item.href === '/tools' && location.pathname === '/addin');
               return (
                 <Link key={item.label} to={item.href} className="relative py-2 group">
                   <span
