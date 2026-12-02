@@ -35,7 +35,7 @@ import sec_std  # noqa: E402
 # Served at /terminal-app/ (a folder named "terminal" would clash with the site's /terminal page on GitHub Pages)
 OUT = os.path.normpath(os.path.join(HERE, "..", "public", "terminal-app", "data"))
 # The SEC asks every program to identify itself with a name and a contact address.
-UA = os.environ.get("SEC_USER_AGENT") or "Atrail Terminal (atrail.online) research"
+UA = (os.environ.get("SEC_USER_AGENT") or "").replace("﻿", "").strip() or "Atrail Terminal (atrail.online) research"
 
 # Public-domain FRED series only (VIX, S&P 500 and the mortgage rate are copyrighted, so they are left out).
 MACRO = [
