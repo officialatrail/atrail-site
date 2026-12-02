@@ -303,6 +303,10 @@ async function pageHome(main) {
   attachSearch(input, results, openCompany);
   setTimeout(() => input.focus(), 50);
   const popular = await api('popular?n=14').catch(() => []);
+  if (!popular.length) {
+    quick.append(el('div', { class: 'card', style: 'max-width:620px;margin:8px auto 0;text-align:left' }, el('b', {}, 'Company data is being prepared'),
+      el('p', { class: 'ink2 small', style: 'margin:6px 0 0' }, 'The SEC financials are downloaded once a day. They will appear here after the next update. Macro data is already available under Macro.')));
+  }
   quick.append(el('span', { class: 'small muted', style: 'align-self:center;margin-right:4px' }, 'Popular:'),
     ...popular.slice(0, 10).map(p => el('button', { class: 'pill', onclick: () => openCompany(p.ticker) }, el('b', {}, p.ticker), titleCase(p.name).split(' ')[0])));
 
