@@ -116,6 +116,20 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 function fyeText(f) { if (!f) return '—'; return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+f.slice(0, 2) - 1] + ' ' + (+f.slice(2)); }
 const titleCase = s => s && s === s.toUpperCase() ? s.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase()).replace(/\b(Inc|Corp|Co|Ltd|Plc)\b/g, m => m) : s;
 
+/* ================================================================== TradingView (free embeddable widgets: live price chart + news) */
+const TV_EX = { Nasdaq: 'NASDAQ', NYSE: 'NYSE', 'NYSE American': 'AMEX', 'NYSE Arca': 'AMEX', CBOE: 'CBOE' };
+function tvSymbol(m) { const t = m.ticker.replace('-', '.'); const ex = TV_EX[(m.exchanges || []).find(x => TV_EX[x])]; return ex ? `${ex}:${t}` : t; }
+function tvWidget(kind, cfg, h) {
+  const box = el('div', { class: 'tradingview-widget-container tv-box', style: `height:${h}px` }, el('div', { class: 'tradingview-widget-container__widget', style: 'height:100%' }));
+  const s = document.createElement('script');
+  s.src = `https://s3.tradingview.com/external-embedding/embed-widget-${kind}.js`; s.async = true; s.textContent = JSON.stringify(cfg);
+  box.append(s); return box;
+}
+const tvTheme = () => (document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+const tvChart = (m, h, range) => tvWidget('advanced-chart', { autosize: false, width: '100%', height: h, symbol: tvSymbol(m), interval: 'D', ...(range ? { range } : {}), timezone: 'America/New_York', theme: tvTheme(), style: '1', locale: 'en',
+  allow_symbol_change: false, hide_volume: false, support_host: 'https://www.tradingview.com' }, h);
+const tvNews = (m, h) => tvWidget('timeline', { feedMode: 'symbol', symbol: tvSymbol(m), isTransparent: true, displayMode: 'regular', width: '100%', height: h, colorTheme: tvTheme(), locale: 'en' }, h);
+
 /* ================================================================== charts */
 function cjsTheme() {
   const d = Chart.defaults;
@@ -290,15 +304,14 @@ async function route() {
 
 /* ================================================================== home */
 async function pageHome(main) {
-  const input = el('input', { type: 'search', placeholder: 'Search any US-listed company — e.g. Nvidia, AAPL, Costco', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Search companies' });
+  const input = el('input', { type: 'search', placeholder: 'Company name or ticker, for example Nvidia or AAPL', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Search companies' });
   const results = el('div', { class: 'results', hidden: true });
   const quick = el('div', { class: 'quick' });
   main.append(el('section', { class: 'hero' }, el('div', { class: 'wrap' },
-    el('div', { class: 'eyebrow', style: 'margin-bottom:14px' }, 'Free · straight from SEC filings · updated daily'),
-    el('h1', { class: 'display' }, 'Research any ', el('br'), el('span', { class: 'hl' }, 'US company')),
-    el('p', { class: 'lead' }, 'Clean, standardised financial statements for the largest US companies, straight from their 10-K and 10-Q filings. Compare them side by side, chart them, and send them to Excel in one click.'),
+    el('h1', { class: 'display' }, 'Research any ', el('br'), 'US company'),
+    el('p', { class: 'lead' }, 'Financial statements for the largest US companies, taken from their 10‑K and 10‑Q filings and updated daily. Compare them side by side and send any table to Excel.'),
     el('div', { class: 'search big' }, searchIcon(), input,
-      el('button', { class: 'btn primary', onclick: () => input.value.trim() && input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })) }, 'Search', icon(IC.arrow)), results),
+      el('button', { class: 'btn primary', onclick: () => input.value.trim() && input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })) }, 'Search'), results),
     quick)));
   attachSearch(input, results, openCompany);
   setTimeout(() => input.focus(), 50);
@@ -316,32 +329,23 @@ async function pageHome(main) {
   const grid = el('div', { class: 'grid g4' });
   main.append(el('section', { class: 'section soft' }, el('div', { class: 'wrap' },
     el('div', { class: 'row', style: 'margin-bottom:22px;align-items:flex-end' }, el('div', {},
-      el('h2', { class: 'display section-title' }, recent.length ? el('span', {}, 'Recently ', el('span', { class: 'hl' }, 'viewed')) : el('span', {}, 'Largest ', el('span', { class: 'hl' }, 'companies'))),
-      el('div', { class: 'muted' }, 'Revenue and net margin over the last twelve months. Click to open the full company page.'))), grid)));
+      el('h2', { class: 'display section-title' }, recent.length ? 'Recently viewed' : 'Largest companies'),
+      el('div', { class: 'muted' }, 'Revenue and net margin over the last twelve months.'))), grid)));
   for (const t of list) {
     const s = await findCo(t).catch(() => null);
     if (!s) continue;
     grid.append(el('a', { class: 'card hover co-card', href: `#/c/${s.ticker}/overview` },
       el('div', { class: 'row', style: 'flex-wrap:nowrap' }, avatar(s.ticker), el('div', { style: 'min-width:0' }, el('div', { class: 't' }, s.ticker), el('div', { class: 'n' }, titleCase(s.name)))),
       el('div', { class: 'p stack' }, el('b', { class: 'num' }, money(s.revenue)),
-        el('span', { class: 'tiny muted' }, 'Revenue, last 12 months · ', el('span', { class: isNum(s.netMargin) && s.netMargin < 0 ? 'down' : 'up' }, pct(s.netMargin)), ' net margin'))));
+        el('span', { class: 'tiny muted' }, 'Revenue, last 12 months. ', el('span', { class: isNum(s.netMargin) && s.netMargin < 0 ? 'down' : 'up' }, pct(s.netMargin)), ' net margin'))));
   }
-
-  // features
-  const feat = (t1, t2, body, ic) => el('div', { class: 'card' }, el('div', { class: 'avatar', style: 'margin-bottom:14px' }, ic), el('h3', { class: 'display', style: 'font-size:22px;margin:0 0 8px' }, t1, ' ', el('span', { class: 'hl' }, t2)), el('p', { class: 'ink2', style: 'margin:0' }, body));
-  main.append(el('section', { class: 'section' }, el('div', { class: 'wrap' }, el('div', { class: 'grid g3' },
-    feat('Straight from', 'filings', 'Every number comes from 10-K and 10-Q filings on SEC EDGAR, mapped to one standard chart of accounts so companies are comparable.', 'SEC'),
-    feat('Compare', 'side by side', 'Put full income statements, balance sheets and cash flows of peers next to each other — same lines, same units.', '⇄'),
-    el('div', { class: 'card' }, el('div', { class: 'feat-xl', style: 'margin-bottom:14px' }, svgUse('xl')), el('h3', { class: 'display', style: 'font-size:22px;margin:0 0 8px' }, 'One click to ', el('span', { class: 'hl' }, 'Excel')),
-      el('p', { class: 'ink2', style: 'margin:0' }, 'Copy any table with its formatting, bold totals and indents, and paste it straight into Excel. Or download it as CSV.'))))));
-  $$('.feat-xl svg', main).forEach(s => { s.style.width = '44px'; s.style.height = '44px'; });
 
   // macro snapshot
   const macro = await api('macro').catch(() => []);
   const mg = el('div', { class: 'macro-grid' });
-  main.append(el('section', { class: 'section soft' }, el('div', { class: 'wrap' },
-    el('div', { class: 'row', style: 'margin-bottom:22px;align-items:flex-end' }, el('div', {}, el('h2', { class: 'display section-title' }, 'Macro ', el('span', { class: 'hl' }, 'snapshot')), el('div', { class: 'muted' }, 'Oil, rates and FX used in valuation models. Source: FRED.')),
-      el('span', { class: 'spacer' }), el('a', { class: 'btn', href: '#/macro' }, 'All macro data', icon(IC.arrow))), mg)));
+  main.append(el('section', { class: 'section' }, el('div', { class: 'wrap' },
+    el('div', { class: 'row', style: 'margin-bottom:22px;align-items:flex-end' }, el('div', {}, el('h2', { class: 'display section-title' }, 'Macro snapshot'), el('div', { class: 'muted' }, 'Oil, rates and FX used in valuation models. Source: FRED.')),
+      el('span', { class: 'spacer' }), el('a', { class: 'btn', href: '#/macro' }, 'All macro data')), mg)));
   macro.filter(m => ['BRENT', 'WTI', 'UST10Y', 'FEDFUNDS', 'UST2Y', 'EURUSD', 'DOLLAR', 'CPI'].includes(m.id)).forEach(m => mg.append(macroTile(m)));
 }
 function macroTile(m) {
@@ -354,7 +358,7 @@ function macroTile(m) {
     el('div', { class: 'k' }, m.label),
     el('div', { class: 'row', style: 'justify-content:space-between;flex-wrap:nowrap' }, el('div', {}, el('span', { class: 'v' }, last ? nfmt(last[1], big ? 1 : 2) : '—'), el('span', { class: 'tiny muted' }, ' ' + m.unit)),
       ch == null ? '' : el('span', { class: 'chg ' + (ch >= 0 ? 'up' : 'down') }, (ch >= 0 ? '▲ ' : '▼ ') + (isRate ? Math.abs(ch).toFixed(2) + ' pts' : Math.abs(ch * 100).toFixed(1) + '%'))),
-    cv, el('div', { class: 'tiny muted' }, last ? `${last[0]} · 1-year change` : 'loading…'));
+    cv, el('div', { class: 'tiny muted' }, last ? `1-year change to ${last[0]}` : 'loading…'));
   requestAnimationFrame(() => spark(cv, sp, css('--brand')));
   return t;
 }
@@ -375,7 +379,6 @@ async function pageCompany(main, t, tab) {
   const recent = store.get('lt-recent', []).filter(x => x !== t); recent.unshift(t); store.set('lt-recent', recent.slice(0, 12));
   holder.innerHTML = '';
   const m = co.meta;
-  if (tab === 'chart' || tab === 'news') tab = 'overview';
   const priceBox = el('div', { class: 'co-price' }, el('div', { class: 'sub' },
     el('span', { class: 'tiny muted' }, `SEC data as of ${new Date(m.updated * 1000).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}`),
     el('a', { class: 'btn xs', href: m.edgar, target: '_blank', rel: 'noopener' }, 'EDGAR', icon(IC.ext))));
@@ -385,12 +388,17 @@ async function pageCompany(main, t, tab) {
       el('span', { class: 'badge green' }, t), ...(m.exchanges || []).filter(Boolean).map(x => el('span', { class: 'badge' }, x)),
       m.sicDescription && el('span', { class: 'badge soft' }, titleCase(m.sicDescription)), el('span', { class: 'tiny muted' }, `Fiscal year ends ${fyeText(m.fiscalYearEnd)}`))),
     priceBox),
-    el('div', { class: 'tabs' }, [['overview', 'Overview'], ['financials', 'Financials'], ['compare', 'Compare'], ['filings', 'Filings']]
+    el('div', { class: 'tabs' }, [['overview', 'Overview'], ['financials', 'Financials'], ['compare', 'Compare'], ['chart', 'Chart'], ['news', 'News'], ['filings', 'Filings']]
       .map(([k, l]) => el('a', { href: `#/c/${co.meta.ticker}/${k}`, class: k === tab ? 'on' : '' }, l)))));
   const body = el('div', { class: 'page' }); holder.append(body);
   if (tab === 'overview') return coOverview(body, co);
   if (tab === 'financials') return coFinancials(body, co);
   if (tab === 'compare') return coCompare(body, co);
+  if (tab === 'chart') return body.append(el('div', { class: 'card' }, el('div', { class: 'card-h' }, el('h2', {}, `${t} share price`), el('span', { class: 'sub' }, 'Live chart by TradingView')), tvChart(m, 640)));
+  if (tab === 'news') return body.append(el('div', { class: 'grid g-main' },
+    el('div', { class: 'card' }, el('div', { class: 'card-h' }, el('h2', {}, `${t} news`), el('span', { class: 'sub' }, 'Live headlines by TradingView')), tvNews(m, 900)),
+    el('div', { class: 'card' }, el('div', { class: 'card-h' }, el('h3', {}, 'Official announcements (8-K)')),
+      ...co.filings.filter(f => f.form === '8-K').slice(0, 12).map(f => el('a', { class: 'news-item', href: f.url, target: '_blank', rel: 'noopener' }, el('div', { class: 't' }, itemsText(f.items)), el('div', { class: 'm' }, `Filed ${f.date}`))))));
   if (tab === 'filings') return coFilings(body, co);
 }
 
@@ -399,7 +407,7 @@ async function coOverview(body, co) {
   const T = co.data.ttm, tp = co.periods.ttm.at(-1), Q = co.data.quarterly, qp = co.periods.quarterly.at(-1);
   const g = (D, i, p) => (D[i] || {})[p];
   const kp = el('div', { class: 'kpis' });
-  body.append(el('div', { class: 'card' }, el('div', { class: 'card-h' }, el('h2', {}, 'Key statistics'), el('span', { class: 'sub' }, `TTM to ${tp ? periodLabel(tp) : '—'} · balance sheet at ${qp ? periodLabel(qp) : '—'}`)), kp));
+  body.append(el('div', { class: 'card' }, el('div', { class: 'card-h' }, el('h2', {}, 'Key statistics'), el('span', { class: 'sub' }, `Last 12 months to ${tp ? periodLabel(tp) : '—'}, balance sheet at ${qp ? periodLabel(qp) : '—'}`)), kp));
   const k = (label, v, title) => el('div', { class: 'kpi', title: title || '' }, el('div', { class: 'k' }, label), el('div', { class: 'v' }, v));
   const tps = co.periods.ttm, prevT = tps.length >= 5 ? tps[tps.length - 5] : null;
   const rev = g(T, 'Revenue', tp), revPrev = prevT ? g(T, 'Revenue', prevT) : null;
@@ -413,6 +421,7 @@ async function coOverview(body, co) {
 
   const grid = el('div', { class: 'grid g-main', style: 'margin-top:18px' }); body.append(grid);
   const left = el('div'), right = el('div'); grid.append(left, right);
+  left.append(el('div', { class: 'card' }, el('div', { class: 'card-h' }, el('h2', {}, 'Share price'), el('span', { class: 'spacer' }), el('a', { class: 'small', href: `#/c/${t}/chart` }, 'Full chart')), tvChart(co.meta, 420, '12M')));
   const A = co.data.annual, ap = co.periods.annual.slice(-10);
   const c1 = el('div', { class: 'card' }, el('div', { class: 'card-h' }, el('h2', {}, 'Revenue, net income & free cash flow'), el('span', { class: 'sub' }, 'annual, 10-K')), el('div', { class: 'chart-box' }, el('canvas')));
   left.append(c1);
@@ -424,8 +433,8 @@ async function coOverview(body, co) {
   right.append(el('div', { class: 'card' }, el('div', { class: 'card-h' }, el('h3', {}, 'Profile')), el('div', { class: 'kv' },
     el('div', {}, 'Industry'), el('div', {}, `${titleCase(m.sicDescription || '—')} (SIC ${m.sic || '—'})`), el('div', {}, 'Fiscal year end'), el('div', {}, fyeText(m.fiscalYearEnd)),
     el('div', {}, 'Incorporated'), el('div', {}, m.stateOfIncorporation || '—'), el('div', {}, 'Shares out'), el('div', {}, m.latestShares ? nfmt(m.latestShares / 1e6, 0) + 'M' : '—'),
-    el('div', {}, 'History'), el('div', {}, `${co.periods.annual.length} years · ${co.periods.quarterly.length} quarters`), el('div', {}, 'SEC CIK'), el('div', {}, String(m.cik)))));
-  const fc = el('div', { class: 'card' }, el('div', { class: 'card-h' }, el('h3', {}, 'Latest filings'), el('span', { class: 'spacer' }), el('a', { class: 'small', href: `#/c/${t}/filings` }, 'All filings →')));
+    el('div', {}, 'History'), el('div', {}, `${co.periods.annual.length} years, ${co.periods.quarterly.length} quarters`), el('div', {}, 'SEC CIK'), el('div', {}, String(m.cik)))));
+  const fc = el('div', { class: 'card' }, el('div', { class: 'card-h' }, el('h3', {}, 'Latest filings'), el('span', { class: 'spacer' }), el('a', { class: 'small', href: `#/c/${t}/filings` }, 'All filings')));
   co.filings.filter(f => ['10-K', '10-Q', '8-K'].includes(f.form)).slice(0, 5).forEach(f => fc.append(el('a', { class: 'news-item', href: f.url, target: '_blank', rel: 'noopener' }, el('div', { class: 't' }, `${f.form} · ${f.form === '8-K' ? itemsText(f.items) : 'period ' + (f.reportDate || '')}`), el('div', { class: 'm' }, `Filed ${f.date}`))));
   right.append(fc);
 }
@@ -639,7 +648,31 @@ function msoFormat(fmt, state, unit) {
   return 'General';
 }
 function exportTitle(info) { return [info.title, info.subtitle].filter(Boolean); }
-async function copyForExcel(parts, state, info) {
+// Copy to Excel = plain values (tab-separated), so every number lands in its own cell as a real number.
+async function copyForExcel(parts, state) {
+  const rows = [];
+  for (const { mdl, groups, corner } of parts) {
+    if (groups) rows.push(['', ...groups.flatMap(g => [g.label, ...Array(g.span - 1).fill('')])]);
+    rows.push([corner || 'Item', ...mdl.cols.map(c => c.label)]);
+    for (const r of visibleRows(mdl, state)) {
+      if (r.type === 'section') { rows.push([r.label.toUpperCase()]); continue; }
+      rows.push([r.label, ...r.cells.map(c => (isNum(c.v) ? String(+c.v.toPrecision(15)) : ''))]);
+    }
+    rows.push([]);
+  }
+  const tsv = rows.map(r => r.join('\t')).join('\r\n');
+  try { await navigator.clipboard.writeText(tsv); }
+  catch (e) { const ta = el('textarea', { style: 'position:fixed;left:-9999px' }); ta.value = tsv; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast('Copied as data. Click a cell in Excel and press Ctrl+V');
+}
+// One-cell live formula: Excel downloads the statement from atrail.online and spills it into the sheet.
+const XL_BASE = () => location.origin + location.pathname.replace(/[^/]*$/, '') + 'data/xl/';
+const xlUrl = (t, st, freq) => `${XL_BASE()}${t}/${st}-${freq}.csv`;
+const xlFormula = url => `=LET(t,TEXTSPLIT(WEBSERVICE("${url}"),",",CHAR(10)),IFERROR(--t,t))`;
+function copyFormula(url) {
+  copyText(xlFormula(url), 'Formula copied. Paste it into ONE cell in Excel 365. Google Sheets: =IMPORTDATA("' + url + '")');
+}
+async function copyForExcelHtml(parts, state, info) {
   // parts: [{mdl, groups}] — visible rows exactly as on screen, with Excel number formats, bold totals, borders, indents
   const ncol = Math.max(...parts.map(p => p.mdl.cols.length)) + 1;
   let h = `<html><head><meta charset="utf-8"></head><body><table style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:11pt">`;
@@ -697,9 +730,10 @@ function downloadCsv(parts, state, info, filename) {
   }
   const a = el('a', { href: URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/csv' })), download: filename + '.csv' }); document.body.append(a); a.click(); a.remove();
 }
-function exportBar(getParts, state, info, filename, redraw, extra) {
+function exportBar(getParts, state, info, filename, redraw, extra, liveUrl) {
   return el('div', { class: 'tablebar' },
-    el('button', { class: 'xl-btn', title: 'Copies exactly what you see (formats, bold totals, indents). Paste into Excel with Ctrl+V.', onclick: () => copyForExcel(getParts(), state, info()) }, svgUse('xl'), 'Copy to Excel'),
+    el('button', { class: 'xl-btn', title: 'Copies the numbers as real data: each value goes into its own Excel cell. Paste with Ctrl+V.', onclick: () => copyForExcel(getParts(), state) }, svgUse('xl'), 'Copy to Excel'),
+    liveUrl && el('button', { class: 'btn sm', title: 'One formula for ONE cell. Excel downloads this statement from atrail.online and fills the rows and columns itself (Excel 365 / 2021+). Recalculate to refresh.', onclick: () => copyFormula(liveUrl()) }, icon(IC.refresh), 'Excel formula (live)'),
     el('button', { class: 'btn sm', title: 'Plain CSV of the visible rows', onclick: () => downloadCsv(getParts(), state, info(), filename()) }, icon(IC.csv), 'CSV'),
     el('span', { class: 'spacer' }), extra || null, levelButtons(state, redraw));
 }
@@ -749,7 +783,7 @@ function coFinancials(body, co) {
         el('label', { class: 'field' }, el('span', {}, 'From'), opts('from', [['', 'Default'], ...all.map(p => [p, periodLabel(p)])])),
         el('label', { class: 'field' }, el('span', {}, 'To'), opts('to', [['', 'Latest'], ...all.map(p => [p, periodLabel(p)])])),
         el('label', { class: 'field' }, el('span', {}, 'Order'), opts('order', [['asc', 'Oldest → newest'], ['desc', 'Newest → oldest']]))),
-      exportBar(() => parts, F, info, fname, draw));
+      exportBar(() => parts, F, info, fname, draw, null, () => xlUrl(t, F.st, F.freq)));
     const onSelect = id => { F.sel = F.sel.includes(id) ? F.sel.filter(x => x !== id) : [...F.sel, id].slice(-6); draw(); };
     const formula = null;   // live WEBSERVICE formulas need the desktop Ledger Terminal server
     if (parts.length > 1) {
@@ -968,7 +1002,7 @@ async function pollStatus() {
   try {
     const s = await api('status');
     const last = s.last ? new Date(s.last.ts * 1000) : null;
-    $('#status').textContent = $('#status-embed').textContent = last ? `${s.companies} companies · data updated ${last.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric' })} · refreshed daily` : '';
+    $('#status').textContent = $('#status-embed').textContent = last ? `${s.companies} companies, data updated ${last.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric' })}` : '';
   } catch (e) { $('#status').textContent = ''; }
 }
 // Inside atrail.online the page follows the site's light / dark theme (same origin, so the setting is shared).

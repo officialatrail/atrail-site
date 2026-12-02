@@ -8,6 +8,7 @@ const Footer = () => {
     Library: [
       { name: 'Articles', href: '/articles' },
       { name: 'Videos', href: '/videos' },
+      { name: 'Terminal', href: '/terminal' },
       { name: 'Tools', href: '/tools' },
       { name: 'Prompts', href: '/prompts' },
     ],

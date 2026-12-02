@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Download, Lock, ArrowRight, Clock } from 'lucide-react';
+import { Download, Lock, Clock } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
 import { getAddIn, requestAddinEarlyAccess, getMyEarlyAccessStatus, sendNotification, getMyAlias } from '../lib/contentStore';
@@ -26,7 +26,7 @@ function Tile({ value, label }) {
       <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-lg sm:rounded-xl bg-white flex items-center justify-center">
         <span className="font-display text-base sm:text-xl font-bold text-zinc-900 tabular-nums">{String(value).padStart(2, '0')}</span>
       </div>
-      <span className="mt-1 text-[9px] sm:text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">{label}</span>
+      <span className="mt-1 text-[10px] sm:text-xs text-zinc-400">{label}</span>
     </div>
   );
 }
@@ -92,13 +92,6 @@ export default function AddInSection() {
 
   return (
     <section className="py-24 bg-zinc-950 relative overflow-hidden">
-      <div
-        className="absolute inset-0 opacity-[0.04]"
-        style={{
-          backgroundImage: 'linear-gradient(#22d97a 1px, transparent 1px), linear-gradient(90deg, #22d97a 1px, transparent 1px)',
-          backgroundSize: '48px 48px',
-        }}
-      />
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-14 items-center">
 
@@ -109,35 +102,27 @@ export default function AddInSection() {
             viewport={{ once: true }}
             transition={{ duration: 0.8 }}
           >
-            <span className="inline-block font-rubik text-xs font-bold px-3 py-1 rounded-full bg-brand-600 text-white mb-5">
-              {effectiveLaunched && !launched ? 'Early Access' : launched ? 'Live Now, Free for all members' : 'Launching July 10 at 12pm'}
-            </span>
-
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-white mb-4 leading-tight">
-              Like Claude for Excel.<br />
-              <Highlight>But use any AI.</Highlight>
-            </h2>
-            <p className="font-rubik text-zinc-400 leading-relaxed mb-8">
-              Atrail AI for Excel puts a full AI chat panel directly inside Excel's ribbon. Connect any provider you already have, or use OpenRouter to access dozens of models with a single login. No vendor lock-in, no switching apps.
+            <p className="font-rubik text-sm font-semibold text-brand-400 mb-4">
+              {effectiveLaunched && !launched ? 'Atrail AI for Excel, early access' : launched ? 'Atrail AI for Excel, free for members' : 'Atrail AI for Excel, launching soon'}
             </p>
 
-            {/* Feature boxes */}
-            <div className="grid grid-cols-2 gap-3 mb-5">
+            <h2 className="font-display text-3xl sm:text-4xl text-white mb-4 leading-tight">
+              Like Claude for Excel,<br />
+              with any AI
+            </h2>
+            <p className="font-rubik text-zinc-400 leading-relaxed mb-8">
+              A chat panel inside Excel's ribbon. Connect the AI provider you already pay for, or use OpenRouter
+              to reach dozens of models with one login. Your own API key, no Atrail subscription.
+            </p>
+
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6 mb-10 border-t border-zinc-800 pt-8">
               {FEATURES.map((f) => (
-                <div key={f.title} className="rounded-xl bg-brand-600 p-5">
-                  <p className="font-display text-base font-bold text-white mb-2">{f.title}</p>
-                  <p className="font-rubik text-sm text-brand-100 leading-relaxed">{f.desc}</p>
+                <div key={f.title}>
+                  <dt className="font-rubik text-base font-semibold text-white mb-1">{f.title}</dt>
+                  <dd className="font-rubik text-sm text-zinc-400 leading-relaxed">{f.desc}</dd>
                 </div>
               ))}
-            </div>
-
-            {/* BYOK badge */}
-            <div className="mb-8">
-              <span className="inline-flex items-center gap-2 bg-white/10 rounded-full px-4 py-1.5">
-                <span className="font-rubik text-xs font-bold text-brand-400 uppercase tracking-widest">BYOK</span>
-                <span className="font-rubik text-xs text-zinc-400">Bring Your Own Key — connect your own API key. No Atrail subscription needed.</span>
-              </span>
-            </div>
+            </dl>
 
             {effectiveLaunched ? (
               isAuthenticated ? (
@@ -146,7 +131,7 @@ export default function AddInSection() {
                     href={addIn.downloadUrl}
                     download
                     onClick={trackDownload}
-                    className="inline-flex items-center gap-2 bg-brand-600 text-white px-6 py-3 rounded-full font-semibold text-sm hover:bg-brand-700 transition-all shadow-lg"
+                    className="inline-flex items-center gap-2 bg-brand-600 text-white px-6 py-3 rounded-full font-semibold text-sm hover:bg-brand-700 transition-colors"
                   >
                     <Download size={16} /> Download Add-in
                   </a>
@@ -154,14 +139,14 @@ export default function AddInSection() {
                     to="/addin"
                     className="inline-flex items-center gap-1.5 text-brand-400 hover:text-brand-300 font-semibold text-sm transition-colors"
                   >
-                    Installation guide <ArrowRight size={14} />
+                    Installation guide
                   </Link>
                 </div>
               ) : (
                 <div className="flex flex-col sm:flex-row gap-3">
                   <Link
                     to="/login"
-                    className="inline-flex items-center gap-2 bg-brand-600 text-white px-6 py-3 rounded-full font-semibold text-sm hover:bg-brand-700 transition-all shadow-lg"
+                    className="inline-flex items-center gap-2 bg-brand-600 text-white px-6 py-3 rounded-full font-semibold text-sm hover:bg-brand-700 transition-colors"
                   >
                     <Lock size={15} /> Sign in to download free
                   </Link>
@@ -169,7 +154,7 @@ export default function AddInSection() {
                     to="/addin"
                     className="inline-flex items-center gap-1.5 text-brand-400 hover:text-brand-300 font-semibold text-sm transition-colors"
                   >
-                    Learn more <ArrowRight size={14} />
+                    Learn more
                   </Link>
                 </div>
               )
@@ -179,7 +164,7 @@ export default function AddInSection() {
                   to="/addin"
                   className="inline-flex items-center gap-1.5 text-brand-400 hover:text-brand-300 font-semibold text-sm transition-colors"
                 >
-                  See what's coming <ArrowRight size={14} />
+                  See what's coming
                 </Link>
                 {/* Compact early access request */}
                 {!isAuthenticated ? (
@@ -226,12 +211,11 @@ export default function AddInSection() {
             )}
 
             {/* Preview */}
-            <div className="rounded-3xl overflow-hidden border border-zinc-700 shadow-2xl shadow-brand-900/20" style={{ width: '260px', aspectRatio: '9/16' }}>
+            <div className="rounded-3xl overflow-hidden border border-zinc-700 " style={{ width: '260px', aspectRatio: '9/16' }}>
               {addIn.gifUrl ? (
                 <img src={addIn.gifUrl} alt="Atrail AI for Excel demo" className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-gradient-to-b from-zinc-900 to-zinc-800">
-                  <div className="text-4xl">📊</div>
+                <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-zinc-900">
                   <p className="font-rubik text-zinc-500 text-xs text-center px-6">Demo preview coming soon</p>
                 </div>
               )}

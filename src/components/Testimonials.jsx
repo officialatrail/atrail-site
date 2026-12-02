@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { getArticles, getPrompts, getTools } from '../lib/contentStore';
 import { useAuth } from '../context/AuthContext';
 import Highlight from './Highlight';
@@ -38,7 +38,7 @@ const Testimonials = () => {
   ];
 
   return (
-    <section id="library" className="py-24 bg-gradient-to-br from-brand-50 via-white to-emerald-50 dark:from-zinc-950 dark:via-zinc-900 dark:to-zinc-950">
+    <section id="library" className="py-24 bg-white dark:bg-zinc-950">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
           className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-16"
@@ -52,14 +52,14 @@ const Testimonials = () => {
               From the <Highlight>Library</Highlight>
             </h2>
             <p className="font-rubik text-xl text-zinc-600 dark:text-zinc-400 max-w-2xl">
-              View community articles, tools, prompts, and workflows.
+              The latest article, prompt and tool from the community.
             </p>
           </div>
           <Link
             to="/articles"
-            className="inline-flex items-center gap-1.5 text-brand-600 dark:text-brand-400 font-semibold shrink-0 hover:text-brand-700"
+            className="text-brand-700 dark:text-brand-400 font-semibold shrink-0 underline underline-offset-4 decoration-brand-300 hover:decoration-brand-600"
           >
-            See everything <ArrowRight size={16} />
+            All articles
           </Link>
         </motion.div>
 
@@ -76,19 +76,19 @@ const Testimonials = () => {
               >
                 <Link
                   to={gated ? '/login' : item.href}
-                  className="card-rich group block bg-white dark:bg-zinc-900 rounded-2xl p-8 h-full shadow-lg hover:shadow-2xl transition-all duration-300 border border-slate-100 dark:border-zinc-800 hover:border-slate-200 dark:hover:border-zinc-700"
+                  className="card-rich flex flex-col bg-white dark:bg-zinc-900 rounded-2xl p-8 h-full border border-zinc-200 dark:border-zinc-800"
                 >
-                  <span className="inline-block text-xs font-bold px-2.5 py-1 rounded-full mb-4 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900">
+                  <span className="font-rubik text-sm font-semibold text-brand-700 dark:text-brand-400 mb-3">
                     {item.type}
                   </span>
-                  <h3 className="font-rubik text-lg font-bold text-zinc-900 dark:text-white mb-3 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors duration-300">
+                  <h3 className="font-rubik text-lg font-bold text-zinc-900 dark:text-white mb-3">
                     {item.title}
                   </h3>
-                  <p className={`font-rubik text-zinc-600 dark:text-zinc-400 leading-relaxed mb-5 ${gated ? 'filter blur-[3px] select-none' : ''}`}>
+                  <p className="font-rubik text-zinc-600 dark:text-zinc-400 leading-relaxed mb-5">
                     {gated ? item.description : linkify(item.description)}
                   </p>
-                  <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 dark:text-brand-400">
-                    {gated ? <><Lock size={12} /> Sign in to unlock</> : <>Read more <ArrowRight size={14} /></>}
+                  <span className="mt-auto inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+                    {gated ? <><Lock size={13} /> Sign in to open</> : `Read the ${item.type.toLowerCase()}`}
                   </span>
                 </Link>
               </motion.div>

@@ -13,6 +13,7 @@ const SORT_OPTIONS = [
 
 function VideoCard({ video, index, onOpen }) {
   const [preview, setPreview] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
   const timeoutRef = useRef(null);
 
   const handleEnter = () => {
@@ -28,12 +29,8 @@ function VideoCard({ video, index, onOpen }) {
       onClick={() => onOpen(video.videoId)}
       onMouseEnter={handleEnter}
       onMouseLeave={handleLeave}
-      className="card-rich group text-left bg-white dark:bg-zinc-900 rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 border border-slate-100 dark:border-zinc-800"
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.5, delay: index * 0.1 }}
-      whileHover={{ y: -6 }}
+      hidden={unavailable}
+      className="card-rich group text-left bg-white dark:bg-zinc-900 rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800"
     >
       <div className="relative aspect-video bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
         {preview ? (
@@ -47,14 +44,14 @@ function VideoCard({ video, index, onOpen }) {
           <img
             src={`https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`}
             alt={video.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            className="w-full h-full object-cover"
+            // YouTube serves a 120px grey placeholder for private or deleted videos: hide those cards
+            onLoad={(e) => { if (e.currentTarget.naturalWidth <= 120) setUnavailable(true); }}
           />
         )}
         {!preview && (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="w-14 h-14 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
-              <Play className="w-6 h-6 text-brand-200/80 ml-0.5" fill="currentColor" />
-            </div>
+          <div className="absolute right-3 bottom-3 w-9 h-9 rounded-full bg-black/60 flex items-center justify-center">
+            <Play className="w-4 h-4 text-white ml-0.5" fill="currentColor" />
           </div>
         )}
       </div>

@@ -38,7 +38,7 @@ export default function SignUp() {
     <div className="min-h-screen bg-white dark:bg-zinc-950 transition-colors duration-300">
       <main className="pt-32 pb-24 flex items-center justify-center px-4">
         <motion.div
-          className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-3xl p-8 sm:p-10 shadow-xl border border-slate-100 dark:border-zinc-800"
+          className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-3xl p-8 sm:p-10 border border-zinc-200 dark:border-zinc-800"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
@@ -97,7 +97,7 @@ export default function SignUp() {
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                 >
-                  {submitting ? 'Creating account...' : 'Sign Up'} <ArrowRight size={16} />
+                  {submitting ? 'Creating account...' : 'Sign Up'}
                 </motion.button>
               </form>
 

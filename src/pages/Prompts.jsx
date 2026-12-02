@@ -130,10 +130,10 @@ export default function Prompts() {
               return (
                 <motion.div
                   key={p.title}
-                  className={`group bg-white dark:bg-zinc-900 rounded-2xl border shadow-lg overflow-hidden transition-colors duration-200 ${
+                  className={`group bg-white dark:bg-zinc-900 rounded-2xl border overflow-hidden transition-colors duration-200 ${
                     isLocked
-                      ? 'border-slate-100 dark:border-zinc-800 hover:border-blue-300 dark:hover:border-blue-700 hover:bg-blue-50/40 dark:hover:bg-blue-950/10'
-                      : 'border-slate-100 dark:border-zinc-800'
+                      ? 'border-zinc-200 dark:border-zinc-800 hover:border-blue-300 dark:hover:border-blue-700 hover:bg-blue-50/40 dark:hover:bg-blue-950/10'
+                      : 'border-zinc-200 dark:border-zinc-800'
                   }`}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}

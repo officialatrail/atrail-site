@@ -1,7 +1,7 @@
 export const pillars = [
   {
     icon: 'Workflow',
-    image: 'https://tevpro.com/wp-content/uploads/2025/07/n8n-workflow-1.png',
+    image: '/images/n8n-workflow.png',
     title: 'n8n Workflow Automations',
     description: 'End-to-end finance workflows, from invoice processing to approval chains.',
   },

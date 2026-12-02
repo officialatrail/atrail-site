@@ -48,19 +48,19 @@ const markdownComponents = {
   ),
   thead: ({ node, ...props }) => <thead className="bg-brand-50 dark:bg-zinc-800" {...props} />,
   th: ({ node, ...props }) => <th className="px-4 py-3 text-sm font-bold text-zinc-700 dark:text-zinc-200 border-b border-slate-200 dark:border-zinc-700" {...props} />,
-  td: ({ node, ...props }) => <td className="font-rubik px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400 border-b border-slate-100 dark:border-zinc-800" {...props} />,
+  td: ({ node, ...props }) => <td className="font-rubik px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800" {...props} />,
   strong: ({ node, ...props }) => <strong className="font-bold text-zinc-900 dark:text-white" {...props} />,
   img: ({ node, ...props }) => (
     // eslint-disable-next-line jsx-a11y/alt-text
-    <img className="w-full rounded-xl my-8 shadow-lg" loading="lazy" {...props} />
+    <img className="w-full rounded-xl my-8" loading="lazy" {...props} />
   ),
   iframe: ({ node, ...props }) => (
-    <div className="relative w-full aspect-video my-8 rounded-xl overflow-hidden shadow-lg">
+    <div className="relative w-full aspect-video my-8 rounded-xl overflow-hidden">
       <iframe className="absolute inset-0 w-full h-full" allowFullScreen {...props} />
     </div>
   ),
   video: ({ node, ...props }) => (
-    <video className="w-full rounded-xl my-8 shadow-lg" controls {...props} />
+    <video className="w-full rounded-xl my-8" controls {...props} />
   ),
 };
 

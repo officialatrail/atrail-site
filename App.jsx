@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
 
 import { AuthProvider } from './src/context/AuthContext.jsx';
 import { ThemeProvider } from './src/context/ThemeContext.jsx';
@@ -81,6 +81,8 @@ function AnimatedRoutes() {
 export default function App() {
   return (
     <ErrorBoundary>
+      {/* "always": no slide-in / tilt / hover-lift transforms anywhere; opacity fades stay. */}
+      <MotionConfig reducedMotion="always">
       <ThemeProvider>
         <AuthProvider>
           <Router basename={import.meta.env.BASE_URL}>
@@ -101,6 +103,7 @@ export default function App() {
           </Router>
         </AuthProvider>
       </ThemeProvider>
+      </MotionConfig>
     </ErrorBoundary>
   );
 }

@@ -54,6 +54,13 @@ const Header = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // Pages pad their top for the header; this tells them how much extra the banner adds
+  // (index.css reads --banner-h), so page titles never sit under the header.
+  useEffect(() => {
+    const h = (showBanner || showAddInBanner) ? bannerHeight : 0;
+    document.documentElement.style.setProperty('--banner-h', `${h}px`);
+  }, [bannerHeight, showBanner, showAddInBanner]);
+
   useEffect(() => {
     const el = bannerRef.current;
     if (!el) { setBannerHeight(0); return; }
@@ -157,9 +164,9 @@ const Header = () => {
         </div>
       )}
     <motion.header
-      className={`fixed left-0 right-0 z-50 transition-all duration-300 ${
+      className={`fixed left-0 right-0 z-50 transition-colors ${
         isScrolled || isMobileMenuOpen
-          ? 'bg-white/80 dark:bg-zinc-950/80 backdrop-blur-xl shadow-lg border-b border-zinc-100 dark:border-zinc-800/60'
+          ? 'bg-white/80 dark:bg-zinc-950/80 backdrop-blur-xl border-b border-zinc-100 dark:border-zinc-800/60'
           : 'bg-transparent'
       }`}
       style={{ top: (showAddInBanner || showBanner) ? bannerHeight : 0 }}
@@ -248,9 +255,9 @@ const Header = () => {
               <motion.div whileHover={{ scale: 1.05, y: -2 }} whileTap={{ scale: 0.95 }}>
                 <Link
                   to="/login"
-                  className="btn-shine bg-brand-600 text-white px-6 py-2 rounded-full font-medium hover:bg-brand-700 transition-all duration-200 shadow-lg hover:shadow-xl inline-flex items-center gap-1.5"
+                  className="bg-brand-600 text-white px-6 py-2 rounded-full font-medium hover:bg-brand-700 transition-all duration-200 inline-flex items-center gap-1.5"
                 >
-                  Get Started
+                  Join free
                 </Link>
               </motion.div>
             )}
@@ -329,7 +336,7 @@ const Header = () => {
                   className="w-full bg-brand-600 text-white px-6 py-2 rounded-full font-medium hover:bg-brand-700 transition-all duration-200 mt-4 flex items-center justify-center gap-1.5"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
-                  Get Started
+                  Join free
                 </Link>
               )}
             </div>

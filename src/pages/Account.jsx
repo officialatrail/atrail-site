@@ -60,7 +60,7 @@ export default function Account() {
   return (
     <main className="pt-32 pb-24 px-4">
       <motion.div
-        className="max-w-md mx-auto bg-white dark:bg-zinc-900 rounded-3xl p-8 shadow-xl border border-slate-100 dark:border-zinc-800"
+        className="max-w-md mx-auto bg-white dark:bg-zinc-900 rounded-3xl p-8 border border-zinc-200 dark:border-zinc-800"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
@@ -89,7 +89,7 @@ export default function Account() {
           </button>
         </form>
 
-        <div className="pt-6 border-t border-slate-100 dark:border-zinc-800">
+        <div className="pt-6 border-t border-zinc-200 dark:border-zinc-800">
           <label className="flex items-center justify-between gap-4 cursor-pointer">
             <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
               Email me about new tools, articles, and prompts

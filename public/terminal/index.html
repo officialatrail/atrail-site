@@ -10,7 +10,9 @@
 <style>
   /* inside atrail.online (iframe): the site's header and footer frame the page */
   html.embed .nav { position: static; backdrop-filter: none; }
-  html.embed .foot, html.embed #theme-btn { display: none; }
+  html.embed .foot, html.embed #theme-btn, html.embed .nav .brand { display: none; }
+  html.embed .links { margin-left: 0; }
+  .tv-box { border-radius: 14px; overflow: hidden; }
   @media (max-width: 760px) {
     html.embed .nav-in { flex-wrap: wrap; gap: 10px 14px; padding: 10px 16px; }
     html.embed .links { display: flex; margin: 0 0 0 auto; }

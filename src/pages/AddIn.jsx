@@ -29,7 +29,7 @@ function CountdownBox({ value, label }) {
           {String(value).padStart(2, '0')}
         </span>
       </div>
-      <span className="mt-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">{label}</span>
+      <span className="mt-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">{label}</span>
     </div>
   );
 }
@@ -108,24 +108,17 @@ export default function AddIn() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
           >
-            <span className="inline-block font-rubik text-xs font-bold px-3 py-1 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 mb-5">
-              {effectiveLaunched && !launched ? 'Early Access' : launched ? 'Live Now' : 'Launching Soon'}
-            </span>
-            <h1 className="font-display text-4xl md:text-6xl font-bold text-zinc-900 dark:text-white mb-5">
-              Atrail AI <Highlight>for Excel</Highlight>
+            <h1 className="font-display text-4xl md:text-6xl text-zinc-900 dark:text-white mb-5">
+              Atrail AI for Excel
             </h1>
             <p className="font-rubik text-xl text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto">
-              Like Claude for Excel, but use any AI. Connect your own API key or link to OpenRouter to access dozens of models with a single login.
+              A chat panel inside Excel that works with the AI you already use. Bring your own API key,
+              or sign in with OpenRouter to reach dozens of models. No Atrail subscription.
             </p>
-            <p className="font-rubik text-sm text-zinc-400 dark:text-zinc-500 mt-3">
-              Supports Claude · GPT-4 · DeepSeek · Grok · Gemini · OpenRouter
+            <p className="font-rubik text-sm text-zinc-500 mt-3">
+              Works with Claude, GPT-4, DeepSeek, Grok, Gemini and OpenRouter.
+              {effectiveLaunched && !launched ? ' You have early access.' : launched ? ' Free for members.' : ' Launching soon.'}
             </p>
-            <div className="mt-5">
-              <span className="inline-flex items-center gap-2.5 bg-zinc-100 dark:bg-zinc-800 rounded-full px-4 py-2">
-                <span className="font-rubik text-xs font-bold text-brand-600 dark:text-brand-400 uppercase tracking-widest">BYOK</span>
-                <span className="font-rubik text-xs text-zinc-500 dark:text-zinc-400">Bring Your Own Key — connect your API key directly. No Atrail subscription needed.</span>
-              </span>
-            </div>
           </motion.div>
 
           {/* Countdown / Early Access Request / Download */}
@@ -136,7 +129,7 @@ export default function AddIn() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2 }}
             >
-              <p className="font-rubik text-sm font-semibold text-zinc-500 dark:text-zinc-400 mb-6 uppercase tracking-wider">Launching July 10 at 12pm</p>
+              <p className="font-rubik text-sm font-semibold text-zinc-500 dark:text-zinc-400 mb-6">Launching July 10 at 12pm</p>
               {/* Mobile: 2×2 grid */}
               <div className="sm:hidden grid grid-cols-2 gap-4 w-full max-w-[280px]">
                 {[
@@ -151,7 +144,7 @@ export default function AddIn() {
                         {String(v).padStart(2, '0')}
                       </span>
                     </div>
-                    <span className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">{l}</span>
+                    <span className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">{l}</span>
                   </div>
                 ))}
               </div>
@@ -183,7 +176,7 @@ export default function AddIn() {
                 {!isAuthenticated ? (
                   <Link
                     to="/login"
-                    className="inline-flex items-center gap-2 bg-brand-600 text-white px-8 py-4 rounded-full font-bold text-base hover:bg-brand-700 transition-all shadow-lg hover:shadow-xl"
+                    className="inline-flex items-center gap-2 bg-brand-600 text-white px-8 py-4 rounded-full font-bold text-base hover:bg-brand-700 transition-all"
                   >
                     <Lock size={16} /> Sign in to request early access
                   </Link>
@@ -197,12 +190,12 @@ export default function AddIn() {
                   <button
                     onClick={handleRequest}
                     disabled={requesting}
-                    className="inline-flex items-center gap-2 bg-brand-600 text-white px-8 py-4 rounded-full font-bold text-base hover:bg-brand-700 transition-all shadow-lg hover:shadow-xl disabled:opacity-50"
+                    className="inline-flex items-center gap-2 bg-brand-600 text-white px-8 py-4 rounded-full font-bold text-base hover:bg-brand-700 transition-all disabled:opacity-50"
                   >
                     {requesting ? 'Submitting...' : 'Request Early Access'}
                   </button>
                 )}
-                <p className="font-rubik text-xs text-zinc-400 dark:text-zinc-500 mt-4">Free for everyone · Limited spots before launch</p>
+                <p className="font-rubik text-xs text-zinc-400 dark:text-zinc-500 mt-4">Free for everyone. Limited spots before launch.</p>
               </motion.div>
             </motion.div>
           ) : (
@@ -217,31 +210,24 @@ export default function AddIn() {
                   href={addIn.downloadUrl}
                   download
                   onClick={trackDownload}
-                  className="inline-flex items-center gap-2 bg-brand-600 text-white px-8 py-4 rounded-full font-semibold text-lg hover:bg-brand-700 transition-all duration-200 shadow-xl hover:shadow-2xl"
+                  className="inline-flex items-center gap-2 bg-brand-600 text-white px-8 py-4 rounded-full font-semibold text-lg hover:bg-brand-700 transition-all duration-200"
                 >
                   <Download size={20} /> Download Add-in
                 </a>
               ) : (
-                <div className="flex flex-col items-center gap-4">
-                  <div className="relative">
-                    <div className="inline-flex items-center gap-2 bg-brand-600 text-white px-8 py-4 rounded-full font-semibold text-lg filter blur-[3px] select-none pointer-events-none">
-                      <Download size={20} /> Download Add-in
-                    </div>
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <Link
-                        to="/login"
-                        className="inline-flex items-center gap-2 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 px-6 py-3 rounded-full font-semibold text-sm hover:opacity-90 transition-all shadow-xl"
-                      >
-                        <Lock size={15} /> Sign in to download free
-                      </Link>
-                    </div>
-                  </div>
-                  <p className="font-rubik text-xs text-zinc-400 dark:text-zinc-500">Free for all Atrail members</p>
+                <div className="flex flex-col items-center gap-3">
+                  <Link
+                    to="/login"
+                    className="inline-flex items-center gap-2 bg-brand-600 text-white px-8 py-4 rounded-full font-semibold text-lg hover:bg-brand-700 transition-colors"
+                  >
+                    <Lock size={18} /> Sign in to download
+                  </Link>
+                  <p className="font-rubik text-sm text-zinc-500">Free for Atrail members. Windows 10/11, Excel 2016 or later (64-bit).</p>
                 </div>
               )}
               {isAuthenticated && (
                 <p className="font-rubik text-xs text-zinc-400 dark:text-zinc-500 mt-3">
-                  Windows 10/11 · Excel 2016+ (64-bit)
+                  Windows 10/11, Excel 2016 or later (64-bit)
                 </p>
               )}
             </motion.div>
@@ -251,7 +237,7 @@ export default function AddIn() {
         {/* Preview */}
         <div className="max-w-sm mx-auto px-4 sm:px-6 lg:px-8 mb-20" style={{ maxWidth: '360px' }}>
           <motion.div
-            className="rounded-3xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-zinc-900 shadow-2xl"
+            className="rounded-3xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-zinc-900"
             style={{ aspectRatio: '9/16' }}
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -261,8 +247,7 @@ export default function AddIn() {
             {addIn.gifUrl ? (
               <img src={addIn.gifUrl} alt="Atrail AI for Excel demo" className="w-full h-full object-cover" />
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center gap-4 bg-gradient-to-b from-zinc-900 to-zinc-800">
-                <div className="text-5xl">📊</div>
+              <div className="w-full h-full flex flex-col items-center justify-center gap-4 bg-zinc-900">
                 <p className="font-rubik text-zinc-500 text-sm text-center px-8">Demo preview coming soon</p>
               </div>
             )}
@@ -272,16 +257,12 @@ export default function AddIn() {
         {/* Features */}
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mb-20">
           <motion.div
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7 }}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-8 border-t border-zinc-200 dark:border-zinc-800 pt-10"
           >
             {FEATURES.map(({ title, desc }) => (
-              <div key={title} className="bg-brand-600 rounded-2xl p-6 shadow-sm">
-                <h3 className="font-display font-bold text-white mb-3 text-xl">{title}</h3>
-                <p className="font-rubik text-sm text-brand-100 leading-relaxed">{desc}</p>
+              <div key={title}>
+                <h3 className="font-rubik font-semibold text-zinc-900 dark:text-white mb-2 text-lg">{title}</h3>
+                <p className="font-rubik text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">{desc}</p>
               </div>
             ))}
           </motion.div>
@@ -293,7 +274,7 @@ export default function AddIn() {
 
             {/* Requirements */}
             <motion.div
-              className="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-100 dark:border-zinc-800 p-8 sm:p-10 shadow-sm"
+              className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 p-8 sm:p-10 shadow-sm"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -312,7 +293,7 @@ export default function AddIn() {
 
             {/* How to Use */}
             <motion.div
-              className="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-100 dark:border-zinc-800 p-8 sm:p-10 shadow-sm"
+              className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 p-8 sm:p-10 shadow-sm"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -322,7 +303,7 @@ export default function AddIn() {
 
               <div className="mb-8">
                 <div className="flex items-center gap-2 mb-4">
-                  <span className="font-rubik text-xs font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 px-3 py-1 rounded-full uppercase tracking-wide">Option A</span>
+                  <span className="font-rubik text-xs font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 px-3 py-1 rounded-full">Option A</span>
                   <h3 className="font-rubik font-bold text-zinc-900 dark:text-white">Quick try — single session</h3>
                 </div>
                 <ol className="space-y-3">
@@ -341,11 +322,11 @@ export default function AddIn() {
                 <p className="font-rubik text-xs text-zinc-400 dark:text-zinc-500 mt-3">The add-in is not saved permanently — you repeat this each session.</p>
               </div>
 
-              <div className="border-t border-slate-100 dark:border-zinc-800 mb-8" />
+              <div className="border-t border-zinc-200 dark:border-zinc-800 mb-8" />
 
               <div>
                 <div className="flex items-center gap-2 mb-4">
-                  <span className="font-rubik text-xs font-bold bg-brand-600/10 text-brand-600 dark:text-brand-400 px-3 py-1 rounded-full uppercase tracking-wide">Option B</span>
+                  <span className="font-rubik text-xs font-bold bg-brand-600/10 text-brand-600 dark:text-brand-400 px-3 py-1 rounded-full">Option B</span>
                   <h3 className="font-rubik font-bold text-zinc-900 dark:text-white">Permanent install — recommended</h3>
                 </div>
                 <ol className="space-y-3">
@@ -370,7 +351,7 @@ export default function AddIn() {
 
             {/* Getting Started */}
             <motion.div
-              className="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-100 dark:border-zinc-800 p-8 sm:p-10 shadow-sm"
+              className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 p-8 sm:p-10 shadow-sm"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -398,7 +379,7 @@ export default function AddIn() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm font-rubik">
                     <thead>
-                      <tr className="border-b border-slate-100 dark:border-zinc-800">
+                      <tr className="border-b border-zinc-200 dark:border-zinc-800">
                         <th className="text-left py-2 pr-4 text-zinc-500 dark:text-zinc-400 font-semibold">Provider</th>
                         <th className="text-left py-2 pr-4 text-zinc-500 dark:text-zinc-400 font-semibold">Sign up</th>
                         <th className="text-left py-2 text-zinc-500 dark:text-zinc-400 font-semibold">Notes</th>
@@ -431,7 +412,7 @@ export default function AddIn() {
 
             {/* What You Can Do */}
             <motion.div
-              className="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-100 dark:border-zinc-800 p-8 sm:p-10 shadow-sm"
+              className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 p-8 sm:p-10 shadow-sm"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -463,7 +444,7 @@ export default function AddIn() {
 
             {/* Troubleshooting */}
             <motion.div
-              className="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-100 dark:border-zinc-800 p-8 sm:p-10 shadow-sm"
+              className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 p-8 sm:p-10 shadow-sm"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -484,7 +465,7 @@ export default function AddIn() {
                   </div>
                 ))}
               </div>
-              <div className="mt-8 pt-6 border-t border-slate-100 dark:border-zinc-800">
+              <div className="mt-8 pt-6 border-t border-zinc-200 dark:border-zinc-800">
                 <p className="font-rubik text-sm text-zinc-500 dark:text-zinc-400">
                   Still stuck? Email{' '}
                   <a href="mailto:officialatrail@gmail.com" className="text-brand-600 dark:text-brand-400 underline hover:text-brand-700">
@@ -511,7 +492,7 @@ export default function AddIn() {
                   href={addIn.downloadUrl}
                   download
                   onClick={trackDownload}
-                  className="inline-flex items-center gap-2 bg-brand-600 text-white px-8 py-4 rounded-full font-semibold text-lg hover:bg-brand-700 transition-all duration-200 shadow-xl"
+                  className="inline-flex items-center gap-2 bg-brand-600 text-white px-8 py-4 rounded-full font-semibold text-lg hover:bg-brand-700 transition-all duration-200"
                 >
                   <Download size={20} /> Download Add-in
                 </a>
@@ -523,13 +504,13 @@ export default function AddIn() {
           /* Pre-launch: blurred instructions */
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
             <motion.div
-              className="rounded-3xl border border-slate-100 dark:border-zinc-800 overflow-hidden"
+              className="rounded-3xl border border-zinc-200 dark:border-zinc-800 overflow-hidden"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.7 }}
             >
-              <div className="bg-zinc-50 dark:bg-zinc-900 px-8 py-6 border-b border-slate-100 dark:border-zinc-800">
+              <div className="bg-zinc-50 dark:bg-zinc-900 px-8 py-6 border-b border-zinc-200 dark:border-zinc-800">
                 <p className="font-rubik text-sm font-semibold text-zinc-500 dark:text-zinc-400">Installation guide unlocks on launch</p>
               </div>
               <div className="relative bg-white dark:bg-zinc-900 px-8 py-8 filter blur-[3px] select-none pointer-events-none">
@@ -542,7 +523,7 @@ export default function AddIn() {
                   ))}
                 </div>
               </div>
-              <div className="bg-zinc-50 dark:bg-zinc-900 px-8 py-6 text-center border-t border-slate-100 dark:border-zinc-800">
+              <div className="bg-zinc-50 dark:bg-zinc-900 px-8 py-6 text-center border-t border-zinc-200 dark:border-zinc-800">
                 {isAuthenticated ? (
                   <p className="font-rubik text-sm text-zinc-500 dark:text-zinc-400">Full instructions unlock at launch on July 10</p>
                 ) : (

@@ -21,7 +21,7 @@ export default function ChartBlock({ spec }) {
   const { type = 'bar', data = [], xKey = 'name', yKey = 'value', title } = parsed;
 
   return (
-    <div className="my-8 bg-slate-50 dark:bg-zinc-900 rounded-2xl p-6 border border-slate-100 dark:border-zinc-800">
+    <div className="my-8 bg-slate-50 dark:bg-zinc-900 rounded-2xl p-6 border border-zinc-200 dark:border-zinc-800">
       {title && <h4 className="text-sm font-bold text-zinc-700 dark:text-zinc-300 mb-4">{title}</h4>}
       <ResponsiveContainer width="100%" height={280}>
         {type === 'line' ? (

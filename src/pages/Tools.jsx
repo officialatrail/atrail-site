@@ -75,9 +75,9 @@ export default function Tools() {
               <button
                 key={platform}
                 onClick={() => setActivePlatform(platform)}
-                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-medium text-sm transition-all duration-300 ${
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-medium text-sm transition-colors ${
                   activePlatform === platform
-                    ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-lg'
+                    ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
                     : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-700'
                 }`}
               >
@@ -113,7 +113,7 @@ export default function Tools() {
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.9 }}
-                  whileHover={{ y: -6 }}
+                  className="h-full [&>*]:h-full"
                 >
                   <ToolCard tool={tool} onPlayVideo={setActiveVideo} requiresSignIn={!tool.openToPublic && !isAuthenticated} />
                 </motion.div>

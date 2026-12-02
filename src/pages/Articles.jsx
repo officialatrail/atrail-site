@@ -80,7 +80,7 @@ export default function Articles() {
               >
                 <Link
                   to={`/articles/${article.slug}`}
-                  className="card-rich group block bg-white dark:bg-zinc-900 rounded-2xl p-8 shadow-lg hover:shadow-2xl transition-all duration-300 border border-slate-100 dark:border-zinc-800 hover:border-slate-200 dark:hover:border-zinc-700"
+                  className="card-rich group block bg-white dark:bg-zinc-900 rounded-2xl p-8 transition-colors border border-zinc-200 dark:border-zinc-800 hover:border-slate-200 dark:hover:border-zinc-700"
                 >
                   <div className="flex items-center gap-3 mb-3 text-sm text-zinc-500 dark:text-zinc-500">
                     <span>{new Date(article.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
@@ -95,7 +95,7 @@ export default function Articles() {
                   <p className="font-rubik text-zinc-600 dark:text-zinc-400 leading-relaxed mb-4">{article.excerpt}</p>
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 dark:text-brand-400">
-                      Read article <ArrowRight size={14} />
+                      Read article
                     </span>
                     <LikeButton itemKey={`article-${article.slug}`} />
                   </div>

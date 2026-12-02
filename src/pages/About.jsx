@@ -32,7 +32,7 @@ export default function About() {
           </motion.div>
 
           <motion.div
-            className="bg-white dark:bg-zinc-900 rounded-3xl p-8 sm:p-12 shadow-lg border border-slate-100 dark:border-zinc-800 mb-16"
+            className="bg-white dark:bg-zinc-900 rounded-3xl p-8 sm:p-12 border border-zinc-200 dark:border-zinc-800 mb-16"
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}

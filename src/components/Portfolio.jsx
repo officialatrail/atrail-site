@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, Lock, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { getTools } from '../lib/contentStore';
 import { useAuth } from '../context/AuthContext';
 import ToolCard from './ToolCard';
@@ -24,21 +24,18 @@ const Portfolio = () => {
           transition={{ duration: 0.8 }}
         >
           <div>
-            <div className="inline-flex items-center gap-1.5 font-rubik text-xs font-bold text-brand-600 dark:text-brand-400 mb-3">
-              <Lock size={11} /> Members Only
-            </div>
             <h2 className="font-display text-4xl md:text-5xl font-bold text-zinc-900 dark:text-white mb-4">
               Tools That <Highlight>Actually Work</Highlight>
             </h2>
             <p className="font-rubik text-xl text-zinc-600 dark:text-zinc-400 max-w-2xl">
-              Automation tools built on familiar tools like Excel, Google Sheets, and more. Sign in to unlock the full library.
+              Ready-made automations for Excel and Google Sheets. Free for members.
             </p>
           </div>
           <Link
             to={isAuthenticated ? '/tools' : '/login'}
-            className="inline-flex items-center gap-1.5 text-brand-600 dark:text-brand-400 font-semibold shrink-0 hover:text-brand-700"
+            className="text-brand-700 dark:text-brand-400 font-semibold shrink-0 underline underline-offset-4 decoration-brand-300 hover:decoration-brand-600"
           >
-            {isAuthenticated ? 'See all tools' : 'Sign in to view all'} <ArrowRight size={16} />
+            {isAuthenticated ? 'See all tools' : 'Sign in to see all tools'}
           </Link>
         </motion.div>
 
@@ -50,23 +47,9 @@ const Portfolio = () => {
           transition={{ staggerChildren: 0.15 }}
         >
           {featured.map((tool) => (
-            <motion.div
-              key={tool.name}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              whileHover={{ y: -8 }}
-            >
+            <div key={tool.name} className="h-full [&>*]:h-full">
               <ToolCard tool={tool} locked={!isAuthenticated} onPlayVideo={setActiveVideo} />
-              {!isAuthenticated && (
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-1.5 mt-3 text-sm font-semibold text-brand-600 dark:text-brand-400 hover:text-brand-700"
-                >
-                  <Lock size={12} /> Sign in to unlock
-                </Link>
-              )}
-            </motion.div>
+            </div>
           ))}
         </motion.div>
       </div>

@@ -56,11 +56,12 @@ export default function Terminal() {
   }, [navigate]);
 
   return (
-    <div className="pt-32 sm:pt-28">
+    <div className="pt-20 sm:pt-24">
       <iframe
         ref={frame}
         src={src}
-        title="Ledger Terminal"
+        title="Company financials"
+        allow="clipboard-write"
         className="block w-full border-0 bg-transparent"
         style={{ height }}
         scrolling="no"

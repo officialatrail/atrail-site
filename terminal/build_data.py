@@ -139,6 +139,40 @@ def company(info):
     }
 
 
+def _num(v):
+    if v is None:
+        return ""
+    if isinstance(v, float) and v.is_integer() and abs(v) < 1e15:
+        return str(int(v))
+    return repr(round(v, 6)) if isinstance(v, float) else str(v)
+
+
+XL_PERIODS = {"annual": 20, "quarterly": 20, "ttm": 20}   # keeps each file well under Excel's 32,767-character WEBSERVICE limit
+
+
+def write_xl(co):
+    """data/xl/<T>/<statement>-<freq>.csv: what the one-cell Excel formula downloads.
+    Row 1 = Code, Item, periods (oldest -> newest); full figures in USD, per-share in $, ratios as decimals."""
+    t = co["meta"]["ticker"]
+    for freq, n in XL_PERIODS.items():
+        periods = co["periods"][freq][-n:]
+        D = co["data"][freq]
+        for st in ("income", "balance", "cashflow", "ratios"):
+            rows = [["Code", "Item"] + periods]
+            for it in sec_std.ITEMS:
+                if it["st"] != st:
+                    continue
+                vals = D.get(it["id"]) or {}
+                if not any(vals.get(p) is not None for p in periods):
+                    continue
+                label = it["label"].replace(",", "").replace("\n", " ")
+                rows.append([it["id"], label] + [_num(vals.get(p)) for p in periods])
+            p = os.path.join(OUT, "xl", t, f"{st}-{freq}.csv")
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8", newline="") as f:
+                f.write("\n".join(",".join(r) for r in rows))
+
+
 def summary(co):
     T, ps = co["data"]["ttm"], co["periods"]["ttm"]
     # latest TTM period that has revenue (a company's newest quarter can be missing a line)
@@ -178,6 +212,7 @@ def build_companies(n, max_age):
             failed += 1
             print(f"  ! {r['ticker']}: {e}", flush=True)
             continue
+        write_xl(co)
         s = summary(co)
         s["aliases"] = [t for t in by_cik[r["cik"]] if t != r["ticker"]]
         out.append(s)

@@ -30,7 +30,7 @@ export default function PrivacyPolicy() {
           </motion.div>
 
           <motion.div
-            className="bg-white dark:bg-zinc-900 rounded-3xl p-8 sm:p-10 shadow-lg border border-slate-100 dark:border-zinc-800"
+            className="bg-white dark:bg-zinc-900 rounded-3xl p-8 sm:p-10 border border-zinc-200 dark:border-zinc-800"
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}

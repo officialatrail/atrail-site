@@ -1,16 +1,9 @@
-import React, { useEffect } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import StarField from './StarField';
-import MouseGlow from './MouseGlow';
-import ElegantShapes from './ElegantShapes';
-import MagnetizeWrap from './MagnetizeWrap';
-import Highlight from './Highlight';
 
 const stack = [
-  { name: 'n8n', img: 'https://cdn.simpleicons.org/n8n' },
+  { name: 'n8n', img: `${import.meta.env.BASE_URL}images/n8n-mark.png` },
   { name: 'Zapier', img: 'https://cdn.simpleicons.org/zapier' },
   { name: 'Claude', img: 'https://cdn.simpleicons.org/claude' },
   { name: 'Excel', img: `${import.meta.env.BASE_URL}images/excel-logo-new.svg` },
@@ -21,109 +14,45 @@ const stack = [
 const Hero = () => {
   const { isAuthenticated } = useAuth();
 
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const rotateX = useSpring(useTransform(my, [-0.5, 0.5], [6, -6]), { stiffness: 80, damping: 20 });
-  const rotateY = useSpring(useTransform(mx, [-0.5, 0.5], [-6, 6]), { stiffness: 80, damping: 20 });
-
-  useEffect(() => {
-    const handle = (e) => {
-      mx.set(e.clientX / window.innerWidth - 0.5);
-      my.set(e.clientY / window.innerHeight - 0.5);
-    };
-    window.addEventListener('mousemove', handle);
-    return () => window.removeEventListener('mousemove', handle);
-  }, [mx, my]);
-
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-white dark:bg-[#04060a] transition-colors duration-300">
-      <StarField />
-      <MouseGlow color="rgba(10,150,80,0.12)" />
-      <ElegantShapes />
-      <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-white dark:from-[#04060a] via-transparent to-white/40 dark:to-[#04060a]/40" />
+    <section className="bg-white dark:bg-zinc-950 border-b border-zinc-100 dark:border-zinc-900">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-40 pb-20 text-center">
+        <h1 className="font-display text-4xl md:text-6xl lg:text-7xl text-zinc-900 dark:text-white mb-6 leading-[1.05]">
+          Automate your
+          <br />
+          finance workflow
+        </h1>
 
-      <motion.div
-        className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32"
-        style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
-      >
-        <div className="text-center">
-          <motion.h1
-            className="font-display text-4xl md:text-6xl lg:text-7xl font-bold text-zinc-900 dark:text-white mb-6 leading-tight"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
+        <p className="font-rubik text-lg md:text-xl text-zinc-600 dark:text-zinc-400 mb-10 max-w-2xl mx-auto leading-relaxed">
+          Articles, free tools, files and AI prompts for bank reconciliation, financial modelling
+          and bookkeeping, from people who do the work.
+        </p>
+
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-16">
+          <Link
+            to={isAuthenticated ? '/tools' : '/login'}
+            className="bg-brand-600 text-white px-7 py-3.5 rounded-full font-semibold text-base hover:bg-brand-700 transition-colors"
           >
-            Automate Your
-            <br />
-            <Highlight>Finance Workflow</Highlight>
-          </motion.h1>
-
-          <motion.p
-            className="font-rubik text-xl md:text-2xl text-zinc-600 dark:text-zinc-400 mb-12 max-w-3xl mx-auto leading-relaxed"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
+            {isAuthenticated ? 'Open the tools' : 'Join free'}
+          </Link>
+          <Link
+            to="/articles"
+            className="px-7 py-3.5 rounded-full font-semibold text-base text-zinc-800 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 hover:border-brand-500 hover:text-brand-700 dark:hover:text-brand-400 transition-colors"
           >
-            Join a community of professionals automating workflows like bank reconciliation,
-            financial modelling, and bookkeeping with real articles, free tools, files, and AI prompts.
-          </motion.p>
-
-          <motion.div
-            className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.6 }}
-          >
-            <MagnetizeWrap>
-              <motion.div whileHover={{ scale: 1.05, y: -2 }} whileTap={{ scale: 0.95 }}>
-                <Link
-                  to={isAuthenticated ? '/tools' : '/login'}
-                  className="btn-shine btn-pulse bg-brand-600 text-white px-8 py-4 rounded-full font-semibold text-lg hover:bg-brand-700 transition-all duration-200 shadow-xl shadow-brand-500/20 hover:shadow-2xl flex items-center group"
-                >
-                  Get Started
-                  <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform duration-200" />
-                </Link>
-              </motion.div>
-            </MagnetizeWrap>
-
-            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-              <Link
-                to="/articles"
-                className="flex items-center px-8 py-4 text-zinc-700 dark:text-zinc-300 hover:text-brand-600 dark:hover:text-brand-400 font-semibold text-lg transition-all duration-200 group"
-              >
-                Read the Articles
-                <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform duration-200" />
-              </Link>
-            </motion.div>
-          </motion.div>
-
-          <motion.div
-            className="border-t border-zinc-200 dark:border-white/10 pt-12"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.8 }}
-          >
-            <p className="font-rubik text-sm text-zinc-500 mb-10">Some of the tools we automate with</p>
-            <div className="flex flex-wrap items-center justify-center gap-10">
-              {stack.map((item, index) => (
-                <motion.div
-                  key={item.name}
-                  className="flex flex-col items-center gap-3"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: 1 + index * 0.1 }}
-                  whileHover={{ scale: 1.1, y: -4 }}
-                >
-                  <div className="card-rich w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-3xl bg-white flex items-center justify-center p-5 sm:p-6 shadow-lg border border-zinc-100 dark:border-transparent">
-                    <img src={item.img} alt={item.name} className="w-full h-full object-contain" />
-                  </div>
-                  <span className="font-rubik text-sm font-medium text-zinc-500 dark:text-zinc-400">{item.name}</span>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
+            Read the articles
+          </Link>
         </div>
-      </motion.div>
+
+        <p className="font-rubik text-sm text-zinc-500 mb-6">Works with the tools you already use</p>
+        <ul className="flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
+          {stack.map((item) => (
+            <li key={item.name} className="flex items-center gap-2.5">
+              <img src={item.img} alt="" className="w-7 h-7 object-contain" />
+              <span className="font-rubik text-[0.95rem] font-medium text-zinc-700 dark:text-zinc-300">{item.name}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 };
