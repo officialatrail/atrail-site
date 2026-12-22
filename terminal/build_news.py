@@ -109,8 +109,8 @@ def main():
             if streak >= 15:           # being rate-limited: stop and keep what we have
                 print("  too many errors in a row, stopping", flush=True)
                 break
-            time.sleep(5)
-        time.sleep(0.8)
+            time.sleep(30 if "429" in str(e) else 5)   # 429 = slow down
+        time.sleep(1.2)
     print(f"news: {ok} companies updated, {fail} failed, {time.time() - t0:.0f}s", flush=True)
 
 
