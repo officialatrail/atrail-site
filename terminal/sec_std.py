@@ -248,7 +248,9 @@ IFRS_TAGS = {
 
 def reporting_basis(facts: dict):
     """(taxonomy, currency): 'us-gaap' or 'ifrs-full', and the currency most of the balance sheet is in
-    (USD, EUR, TWD, CNY, ...). Many foreign companies file in their home currency, even under US GAAP."""
+    (USD, EUR, TWD, CNY, ...). Many foreign companies file in their home currency, even under US GAAP.
+    The newest filings win: companies that switched standards (Sony: US GAAP -> IFRS in 2022) have more
+    old rows in the old taxonomy, so rank by the latest year filed first, then by the number of rows."""
     best = None
     for tax in ("us-gaap", "ifrs-full"):
         node = facts.get(tax) or {}
@@ -257,9 +259,12 @@ def reporting_basis(facts: dict):
             for u, rows in units.items():
                 if "/" in u or u in ("shares", "pure"):
                     continue
-                n = sum(1 for r in rows if r.get("form") in FORMS)
-                if n and (best is None or n > best[2]):
-                    best = (tax, u, n)
+                ok = [r for r in rows if r.get("form") in FORMS]
+                if not ok:
+                    continue
+                key = (max((r.get("end") or "")[:4] for r in ok), len(ok))
+                if best is None or key > best[2]:
+                    best = (tax, u, key)
     return (best[0], best[1]) if best else ("us-gaap", "USD")
 ITEM_BY_LOWER = {it["id"].lower(): it["id"] for it in ITEMS}
 

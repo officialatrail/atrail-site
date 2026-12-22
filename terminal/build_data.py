@@ -153,6 +153,9 @@ def latest_financial_filing(sub):
     return None
 
 
+CO_VERSION = 2   # bump to rebuild every company file once (e.g. after a sec_std fix)
+
+
 def company(info, existing=None, skip=None):
     """Returns (co, status). status: 'new' | 'same' (no new 10-K/10-Q/20-F since last time) | 'none' (no usable financials)."""
     cik10 = f"{info['cik']:010d}"
@@ -160,7 +163,8 @@ def company(info, existing=None, skip=None):
     accn = latest_financial_filing(sub)
     if not accn:
         return None, "none"
-    if existing and existing.get("meta", {}).get("lastAccn") == accn and existing["meta"].get("currency"):
+    m = (existing or {}).get("meta", {})
+    if m.get("lastAccn") == accn and m.get("v") == CO_VERSION:
         return existing, "same"
     if skip is not None and skip.get(info["ticker"]) == accn:
         return None, "none"          # checked before: no usable financials, and nothing new filed since
@@ -184,11 +188,11 @@ def company(info, existing=None, skip=None):
         form = rec["form"][i]
         if form not in FORMS:
             continue
-        accn = rec["accessionNumber"][i].replace("-", "")
+        f_accn = rec["accessionNumber"][i].replace("-", "")
         filings.append({
             "form": form, "date": rec["filingDate"][i], "reportDate": rec["reportDate"][i],
             "items": (rec.get("items") or [""] * 9999)[i], "desc": (rec.get("primaryDocDescription") or [""] * 9999)[i],
-            "url": f"https://www.sec.gov/Archives/edgar/data/{info['cik']}/{accn}/{rec['primaryDocument'][i]}",
+            "url": f"https://www.sec.gov/Archives/edgar/data/{info['cik']}/{f_accn}/{rec['primaryDocument'][i]}",
         })
         if len(filings) >= 60:
             break
@@ -201,7 +205,7 @@ def company(info, existing=None, skip=None):
             "category": sub.get("category"), "latestShares": std["latestShares"], "splits": std["splits"],
             "edgar": f"https://www.sec.gov/edgar/browse/?CIK={info['cik']}", "updated": time.time(),
             "lastAccn": accn, "annualOnly": not std["periods"]["quarterly"],
-            "currency": std["currency"], "accounting": std["accounting"],
+            "currency": std["currency"], "accounting": std["accounting"], "v": CO_VERSION,
         },
         "periods": std["periods"], "data": std["data"], "filings": filings,
     }, "new"
