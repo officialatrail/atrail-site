@@ -106,13 +106,54 @@ def fresh(rel, hours):
     return os.path.exists(p) and time.time() - os.path.getmtime(p) < hours * 3600
 
 
-def company(info):
+KEEP = {"annual": 25, "quarterly": 40, "ttm": 40}   # periods kept per company: keeps the whole site under GitHub Pages' 1 GB
+
+
+def _trim(std):
+    for freq, n in KEEP.items():
+        keep = std["periods"][freq][-n:]
+        std["periods"][freq] = keep
+        ks = set(keep)
+        std["data"][freq] = {i: {p: (round(v, 6) if isinstance(v, float) and not v.is_integer() else v)
+                                 for p, v in vals.items() if p in ks}
+                             for i, vals in std["data"][freq].items()}
+        std["data"][freq] = {i: v for i, v in std["data"][freq].items() if v}
+    return std
+
+
+def latest_financial_filing(sub):
+    rec = sub.get("filings", {}).get("recent", {})
+    for i, f in enumerate(rec.get("form", [])):
+        if f in sec_std.FORMS:
+            return rec["accessionNumber"][i]
+    return None
+
+
+def company(info, existing=None, skip=None):
+    """Returns (co, status). status: 'new' | 'same' (no new 10-K/10-Q/20-F since last time) | 'none' (no usable financials)."""
     cik10 = f"{info['cik']:010d}"
     sub = json.loads(get(f"https://data.sec.gov/submissions/CIK{cik10}.json"))
-    facts = json.loads(get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik10}.json"))
+    accn = latest_financial_filing(sub)
+    if not accn:
+        return None, "none"
+    if existing and existing.get("meta", {}).get("lastAccn") == accn:
+        return existing, "same"
+    if skip is not None and skip.get(info["ticker"]) == accn:
+        return None, "none"          # checked before: no usable financials, and nothing new filed since
+    try:
+        facts = json.loads(get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik10}.json"))
+    except urllib.error.HTTPError as e:
+        if e.code == 404:            # no machine-readable (XBRL) financials at SEC
+            if skip is not None:
+                skip[info["ticker"]] = accn
+            return None, "none"
+        raise
     std = sec_std.standardise(facts.get("facts", {}), sub.get("fiscalYearEnd"))
     if not std["periods"]["annual"]:
-        return None      # foreign filers (20-F) and shells have no 10-K financials
+        if skip is not None:
+            skip[info["ticker"]] = accn   # e.g. foreign filers that report in IFRS, shells
+        return None, "none"
+    std = _trim(std)
     rec = sub.get("filings", {}).get("recent", {})
     filings = []
     for i in range(len(rec.get("form", []))):
@@ -125,7 +166,7 @@ def company(info):
             "items": (rec.get("items") or [""] * 9999)[i], "desc": (rec.get("primaryDocDescription") or [""] * 9999)[i],
             "url": f"https://www.sec.gov/Archives/edgar/data/{info['cik']}/{accn}/{rec['primaryDocument'][i]}",
         })
-        if len(filings) >= 150:
+        if len(filings) >= 60:
             break
     return {
         "meta": {
@@ -135,9 +176,10 @@ def company(info):
             "stateOfIncorporation": sub.get("stateOfIncorporation"), "website": sub.get("website"),
             "category": sub.get("category"), "latestShares": std["latestShares"], "splits": std["splits"],
             "edgar": f"https://www.sec.gov/edgar/browse/?CIK={info['cik']}", "updated": time.time(),
+            "lastAccn": accn, "annualOnly": not std["periods"]["quarterly"],
         },
         "periods": std["periods"], "data": std["data"], "filings": filings,
-    }
+    }, "new"
 
 
 def _num(v):
@@ -148,7 +190,7 @@ def _num(v):
     return repr(round(v, 6)) if isinstance(v, float) else str(v)
 
 
-XL_PERIODS = {"annual": 20, "quarterly": 20, "ttm": 20}   # keeps each file well under Excel's 32,767-character WEBSERVICE limit
+XL_PERIODS = {"annual": 20, "quarterly": 12, "ttm": 12}   # keeps each file well under Excel's 32,767-character WEBSERVICE limit
 
 
 def write_xl(co):
@@ -157,6 +199,8 @@ def write_xl(co):
     t = co["meta"]["ticker"]
     for freq, n in XL_PERIODS.items():
         periods = co["periods"][freq][-n:]
+        if not periods:
+            continue
         D = co["data"][freq]
         for st in ("income", "balance", "cashflow", "ratios"):
             rows = [["Code", "Item"] + periods]
@@ -196,6 +240,8 @@ def fetch_logo(ticker):
 
 def summary(co):
     T, ps = co["data"]["ttm"], co["periods"]["ttm"]
+    if not ps:   # annual-only filers (20-F): use the latest fiscal year
+        T, ps = co["data"]["annual"], co["periods"]["annual"]
     # latest TTM period that has revenue (a company's newest quarter can be missing a line)
     tp = next((p for p in reversed(ps) if (T.get("Revenue") or {}).get(p) is not None), ps[-1] if ps else None)
     g = lambda i: (T.get(i) or {}).get(tp) if tp else None
@@ -205,45 +251,88 @@ def summary(co):
             "fcf": g("FCF"), "aliases": []}
 
 
-def build_companies(n, max_age):
+ALWAYS = ["FVRR", "UPWK", "ETSY", "SHOP", "SPOT", "SE", "MELI", "BABA", "TSM", "ASML", "NVO", "SONY", "TM", "HDB", "INFY"]
+
+
+def build_companies(n, max_age, budget):
+    """Covers the n largest SEC filers (plus ALWAYS). Each company is re-downloaded only when it has
+    filed a new 10-K / 10-Q / 20-F since the last run, or when its file is older than max_age hours
+    and has never been checked. After `budget` seconds no more downloads start; existing files are kept."""
     raw = json.loads(get("https://www.sec.gov/files/company_tickers.json"))
     rows = [{"ticker": v["ticker"].upper(), "cik": int(v["cik_str"]), "name": v["title"]} for v in raw.values()]
     by_cik = {}
     for r in rows:                     # SEC orders this file roughly by market value: first ticker per company wins
         by_cik.setdefault(r["cik"], []).append(r["ticker"])
-    out, seen, failed = [], set(), 0
+    first = {}
     for r in rows:
-        if len(out) >= n:
-            break
-        if r["cik"] in seen:
-            continue
-        seen.add(r["cik"])
+        first.setdefault(r["cik"], r)
+    ranked = list(first.values())
+    extra = [first[r["cik"]] for t in ALWAYS for r in rows if r["ticker"] == t and r["cik"] in first]
+    wanted, seen = [], set()
+    for r in ranked[:n] + extra:
+        if r["cik"] not in seen:
+            seen.add(r["cik"]); wanted.append(r)
+
+    skip_path = os.path.join(OUT, "skip.json")
+    skip = json.load(open(skip_path, encoding="utf-8")) if os.path.exists(skip_path) else {}
+    deadline = time.time() + budget
+    out, failed, stats = [], 0, {"new": 0, "same": 0, "none": 0, "kept": 0}
+    for k, r in enumerate(wanted):
+        if max_age >= 1000 and r["ticker"] in skip:
+            continue               # quick (deploy) mode: known to have no usable financials
         rel = f"co/{r['ticker']}.json"
+        p = os.path.join(OUT, rel)
+        existing = None
+        if os.path.exists(p):
+            try:
+                existing = json.load(open(p, encoding="utf-8"))
+            except Exception:
+                existing = None
         try:
-            if fresh(rel, max_age):
-                with open(os.path.join(OUT, rel), encoding="utf-8") as f:
-                    co = json.load(f)
-            else:
-                co = company(r)
+            if time.time() > deadline or (existing and fresh(rel, max_age)):
+                co, st = existing, "kept"
                 if not co:
                     continue
+            else:
+                co, st = company(r, existing, skip)
+            stats[st] += 1
+            if not co:
+                continue
+            if st == "new":
                 write(rel, co)
-                print(f"  {len(out) + 1:>4} {r['ticker']:<6} {len(co['periods']['annual'])}y {len(co['periods']['quarterly'])}q", flush=True)
+                write_xl(co)
+                print(f"  {k + 1:>5} {r['ticker']:<6} {len(co['periods']['annual'])}y {len(co['periods']['quarterly'])}q", flush=True)
+            elif st == "same":
+                os.utime(p)            # checked today: nothing new filed
+                if not os.path.exists(os.path.join(OUT, "xl", r["ticker"], "income-annual.csv")):
+                    write_xl(co)
         except Exception as e:
             failed += 1
             print(f"  ! {r['ticker']}: {e}", flush=True)
-            continue
-        write_xl(co)
+            if not existing:
+                continue
+            co = existing
         s = summary(co)
         s["aliases"] = [t for t in by_cik[r["cik"]] if t != r["ticker"]]
-        s["logo"] = fetch_logo(r["ticker"])
+        s["logo"] = fetch_logo(r["ticker"]) if time.time() < deadline + 600 else os.path.exists(os.path.join(OUT, "logos", f"{r['ticker']}.png"))
         out.append(s)
+        if (k + 1) % 250 == 0:
+            print(f"  … {k + 1}/{len(wanted)} checked, {len(out)} covered, {stats}", flush=True)
+    with open(skip_path, "w", encoding="utf-8") as f:
+        json.dump(skip, f)
+    print(f"  stats: {stats}", flush=True)
     # drop company files that fell out of the list
     keep = {c["ticker"] for c in out}
     codir = os.path.join(OUT, "co")
     for fn in os.listdir(codir):
         if fn.endswith(".json") and fn[:-5] not in keep:
             os.remove(os.path.join(codir, fn))
+    xldir = os.path.join(OUT, "xl")
+    if os.path.isdir(xldir):
+        import shutil
+        for d in os.listdir(xldir):
+            if d not in keep:
+                shutil.rmtree(os.path.join(xldir, d), ignore_errors=True)
     write("companies.json", out)
     return out, failed
 
@@ -279,8 +368,9 @@ def build_macro(max_age):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--n", type=int, default=int(os.environ.get("TERMINAL_N", 300)))
-    ap.add_argument("--max-age", type=float, default=20, help="hours before a cached file is fetched again")
+    ap.add_argument("--n", type=int, default=int(os.environ.get("TERMINAL_N", 4000)))
+    ap.add_argument("--max-age", type=float, default=20, help="hours before a company is checked for new filings again")
+    ap.add_argument("--budget", type=float, default=5 * 3600, help="seconds of downloading before stopping (existing files are kept)")
     a = ap.parse_args()
     os.makedirs(os.path.join(OUT, "co"), exist_ok=True)
     t0 = time.time()
@@ -288,7 +378,7 @@ def main():
     print("macro…", flush=True)
     tiles = build_macro(a.max_age)
     print(f"companies (top {a.n})…", flush=True)
-    cos, failed = build_companies(a.n, a.max_age)
+    cos, failed = build_companies(a.n, a.max_age, a.budget)
     write("status.json", {"last": {"ts": time.time()}, "refreshHours": 24, "companies": len(cos), "macro": len(tiles)})
     print(f"done: {len(cos)} companies ({failed} failed), {len(tiles)} macro series in {time.time() - t0:.0f}s", flush=True)
     if len(cos) < min(a.n, 20) * 0.5:

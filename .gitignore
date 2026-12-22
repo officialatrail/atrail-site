@@ -9,4 +9,5 @@ dist-ssr
 
 # Ledger Terminal data is rebuilt by the deploy workflow
 public/terminal-app/data/
+public/terminal-app/news/
 __pycache__/

@@ -69,10 +69,14 @@ async function api(path) {
     case 'search': return searchLocal(qs.get('q') || '');
     case 'popular': return (await companies()).slice(0, +(qs.get('n') || 24));
     case 'status': return getJSON('status.json');
+    case 'news': {   // refreshed every 3 hours by terminal/build_news.py
+      const r = await fetch('news/' + parts[1].toUpperCase() + '.json', { cache: 'no-cache' });
+      return r.ok ? (await r.json()).items || [] : [];
+    }
     case 'macro': return parts[1] ? getJSON('macro/' + parts[1].toUpperCase() + '.json') : getJSON('macro.json');
     case 'company': {
       const c = await findCo(parts[1]);
-      if (!c) throw new Error(`The online terminal covers the ${(await companies()).length} largest US companies that file with the SEC, and ${parts[1].toUpperCase()} isn't one of them yet.`);
+      if (!c) throw new Error(`${parts[1].toUpperCase()} isn't covered. The terminal has ${(await companies()).length.toLocaleString()} companies that publish financial statements with the SEC.`);
       return getJSON('co/' + c.ticker + '.json');
     }
     case 'peers': {
@@ -327,7 +331,7 @@ async function pageHome(main) {
   const quick = el('div', { class: 'quick' });
   main.append(el('section', { class: 'hero' }, el('div', { class: 'wrap' },
     el('h1', { class: 'display' }, 'Research any ', el('br'), 'US company'),
-    el('p', { class: 'lead' }, 'Financial statements for the largest US companies, taken from their 10‑K and 10‑Q filings and updated daily. Compare them side by side and send any table to Excel.'),
+    el('p', { class: 'lead' }, 'Financial statements for thousands of US-listed companies, taken from their 10‑K and 10‑Q filings and updated daily. Compare them side by side and send any table to Excel.'),
     el('div', { class: 'search big' }, searchIcon(), input,
       el('button', { class: 'btn primary', onclick: () => input.value.trim() && input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })) }, 'Search'), results),
     quick)));
@@ -413,21 +417,24 @@ async function pageCompany(main, t, tab) {
   if (tab === 'financials') return coFinancials(body, co);
   if (tab === 'compare') return coCompare(body, co);
   if (tab === 'chart') return body.append(el('div', { class: 'card' }, el('div', { class: 'card-h' }, el('h2', {}, `${t} share price`), el('span', { class: 'sub' }, 'Live chart by TradingView')), tvChart(m, 640)));
-  if (tab === 'news') return body.append(el('div', { class: 'grid g-main' },
-    el('div', { class: 'card' }, el('div', { class: 'card-h' }, el('h2', {}, `${t} news`), el('span', { class: 'sub' }, 'Live headlines by TradingView')), tvNews(m, 900)),
+  if (tab === 'news') { const nc = el('div', { class: 'card' }); coNews(nc, co, 30); return body.append(el('div', { class: 'grid g-main' }, nc,
     el('div', { class: 'card' }, el('div', { class: 'card-h' }, el('h3', {}, 'Official announcements (8-K)')),
-      ...co.filings.filter(f => f.form === '8-K').slice(0, 12).map(f => el('a', { class: 'news-item', href: f.url, target: '_blank', rel: 'noopener' }, el('div', { class: 't' }, itemsText(f.items)), el('div', { class: 'm' }, `Filed ${f.date}`))))));
+      ...co.filings.filter(f => f.form === '8-K').slice(0, 12).map(f => el('a', { class: 'news-item', href: f.url, target: '_blank', rel: 'noopener' }, el('div', { class: 't' }, itemsText(f.items)), el('div', { class: 'm' }, `Filed ${f.date}`)))))); }
   if (tab === 'filings') return coFilings(body, co);
 }
 
 async function coOverview(body, co) {
   const t = co.meta.ticker;
-  const T = co.data.ttm, tp = co.periods.ttm.at(-1), Q = co.data.quarterly, qp = co.periods.quarterly.at(-1);
+  // Foreign filers (20-F) report once a year: use the latest fiscal year where there are no quarters.
+  const yearly = !co.periods.ttm.length;
+  const T = yearly ? co.data.annual : co.data.ttm, tps = yearly ? co.periods.annual : co.periods.ttm, tp = tps.at(-1);
+  const Q = co.periods.quarterly.length ? co.data.quarterly : co.data.annual, qp = (co.periods.quarterly.length ? co.periods.quarterly : co.periods.annual).at(-1);
   const g = (D, i, p) => (D[i] || {})[p];
   const kp = el('div', { class: 'kpis' });
-  body.append(el('div', { class: 'card' }, el('div', { class: 'card-h' }, el('h2', {}, 'Key statistics'), el('span', { class: 'sub' }, `Last 12 months to ${tp ? periodLabel(tp) : '—'}, balance sheet at ${qp ? periodLabel(qp) : '—'}`)), kp));
-  const k = (label, v, title) => el('div', { class: 'kpi', title: title || '' }, el('div', { class: 'k' }, label), el('div', { class: 'v' }, v));
-  const tps = co.periods.ttm, prevT = tps.length >= 5 ? tps[tps.length - 5] : null;
+  body.append(el('div', { class: 'card' }, el('div', { class: 'card-h' }, el('h2', {}, 'Key statistics'), el('span', { class: 'sub' },
+    yearly ? `Fiscal year ${tp || '—'} (this company reports yearly, on Form 20-F)` : `Last 12 months to ${tp ? periodLabel(tp) : '—'}, balance sheet at ${qp ? periodLabel(qp) : '—'}`)), kp));
+  const k = (label, v, title) => el('div', { class: 'kpi', title: title || '' }, el('div', { class: 'k' }, label.replace('(TTM)', yearly ? '(FY)' : '(TTM)')), el('div', { class: 'v' }, v));
+  const prevT = tps.length >= (yearly ? 2 : 5) ? tps[tps.length - (yearly ? 2 : 5)] : null;
   const rev = g(T, 'Revenue', tp), revPrev = prevT ? g(T, 'Revenue', prevT) : null;
   const div = (a, b) => isNum(a) && isNum(b) && b ? a / b : null;
   kp.append(k('Revenue (TTM)', money(rev)), k('Revenue growth', pct(isNum(revPrev) && revPrev ? rev / revPrev - 1 : null), 'TTM vs the TTM a year earlier'),
@@ -452,6 +459,7 @@ async function coOverview(body, co) {
     el('div', {}, 'Industry'), el('div', {}, `${titleCase(m.sicDescription || '—')} (SIC ${m.sic || '—'})`), el('div', {}, 'Fiscal year end'), el('div', {}, fyeText(m.fiscalYearEnd)),
     el('div', {}, 'Incorporated'), el('div', {}, m.stateOfIncorporation || '—'), el('div', {}, 'Shares out'), el('div', {}, m.latestShares ? nfmt(m.latestShares / 1e6, 0) + 'M' : '—'),
     el('div', {}, 'History'), el('div', {}, `${co.periods.annual.length} years, ${co.periods.quarterly.length} quarters`), el('div', {}, 'SEC CIK'), el('div', {}, String(m.cik)))));
+  const nc = el('div', { class: 'card' }); right.append(nc); coNews(nc, co, 6, true);
   const fc = el('div', { class: 'card' }, el('div', { class: 'card-h' }, el('h3', {}, 'Latest filings'), el('span', { class: 'spacer' }), el('a', { class: 'small', href: `#/c/${t}/filings` }, 'All filings')));
   co.filings.filter(f => ['10-K', '10-Q', '8-K'].includes(f.form)).slice(0, 5).forEach(f => fc.append(el('a', { class: 'news-item', href: f.url, target: '_blank', rel: 'noopener' }, el('div', { class: 't' }, `${f.form} · ${f.form === '8-K' ? itemsText(f.items) : 'period ' + (f.reportDate || '')}`), el('div', { class: 'm' }, `Filed ${f.date}`))));
   right.append(fc);
@@ -460,14 +468,16 @@ const ITEM_8K = { '1.01': 'Material agreement', '1.02': 'Agreement terminated', 
 const itemsText = s => (s || '').split(',').filter(x => x && x !== '9.01').map(x => ITEM_8K[x] || 'Item ' + x).join(', ') || 'Current report';
 async function coNews(card, co, n, compact) {
   const t = co.meta.ticker;
-  card.append(el('div', { class: 'card-h' }, el('h3', {}, `${t} news`), el('span', { class: 'spacer' }), compact && el('a', { class: 'small', href: `#/c/${t}/news` }, 'All news →')));
+  const gn = `https://news.google.com/search?q=${encodeURIComponent('"' + shortName(co.meta.name) + '" ' + t)}&hl=en-US&gl=US&ceid=US:en`;
+  card.append(el('div', { class: 'card-h' }, el('h3', {}, `${t} news`), el('span', { class: 'spacer' }),
+    compact ? el('a', { class: 'small', href: `#/c/${t}/news` }, 'All news') : el('a', { class: 'small', href: gn, target: '_blank', rel: 'noopener' }, 'Search Google News')));
   const list = el('div', {}, el('div', { class: 'muted small' }, el('span', { class: 'spin' }), '  Loading…')); card.append(list);
   const items = await api('news/' + t).catch(() => []);
   list.innerHTML = '';
-  if (!items.length) list.append(el('div', { class: 'muted' }, `No recent headlines that mention ${titleCase(co.meta.name)}.`));
+  if (!items.length) list.append(el('p', { class: 'muted small' }, `No headlines collected for ${shortName(co.meta.name)} yet. `, el('a', { href: gn, target: '_blank', rel: 'noopener' }, 'Search Google News'), '.'));
   items.slice(0, n).forEach(i => list.append(el('a', { class: 'news-item', href: i.url, target: '_blank', rel: 'noopener noreferrer' },
-    el('div', { class: 't' }, i.title), el('div', { class: 'm' }, `${i.source} · ${timeAgo(i.date)}`), !compact && i.summary ? el('div', { class: 's' }, i.summary) : null)));
-  if (!compact) card.append(el('p', { class: 'tiny muted', style: 'margin:14px 0 0' }, `Only headlines that mention ${t} or ${titleCase(co.meta.name)}. Sources: Yahoo Finance and Google News, refreshed every 6 hours. Official company announcements are under Filings (8-K).`));
+    el('div', { class: 't' }, i.title), el('div', { class: 'm' }, `${i.source}, ${timeAgo(i.date)}`))));
+  if (!compact) card.append(el('p', { class: 'tiny muted', style: 'margin:14px 0 0' }, `Headlines that name ${shortName(co.meta.name)} or ${t}, from Google News, refreshed every few hours. Official announcements are the 8-K filings.`));
 }
 function coFilings(body, co) {
   let form = 'all'; const card = el('div', { class: 'card' }); body.append(card);

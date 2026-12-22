@@ -186,7 +186,8 @@ ITEMS = [
 ITEM_BY_ID = {it["id"]: it for it in ITEMS}
 ITEM_BY_LOWER = {it["id"].lower(): it["id"] for it in ITEMS}
 
-FORMS = {"10-K", "10-Q", "10-K/A", "10-Q/A", "10-KT", "10-KT/A"}
+# 20-F / 40-F: foreign companies (e.g. Fiverr) that report in US GAAP file yearly on these forms
+FORMS = {"10-K", "10-Q", "10-K/A", "10-Q/A", "10-KT", "10-KT/A", "20-F", "20-F/A", "40-F", "40-F/A"}
 UNIT_FOR = {"flow": "USD", "instant": "USD", "eps": "USD/shares", "shares": "shares"}
 
 
