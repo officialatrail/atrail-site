@@ -184,6 +184,83 @@ ITEMS = [
     dict(id="AssetTurnover", label="Asset turnover", st="ratios", kind="x", calc=True, group="Liquidity"),
 ]
 ITEM_BY_ID = {it["id"]: it for it in ITEMS}
+
+# Same standard lines for companies that report under IFRS (international rules, taxonomy "ifrs-full"),
+# e.g. TSMC, ASML, Novo Nordisk. Signs follow the same convention as the US GAAP tags above.
+IFRS_TAGS = {
+    "Revenue": ["Revenue", "RevenueFromContractsWithCustomers", "RevenueFromSaleOfGoods", "RevenueFromRenderingOfServices"],
+    "CostOfRevenue": ["CostOfSales"],
+    "GrossProfit": ["GrossProfit"],
+    "RnD": ["ResearchAndDevelopmentExpense"],
+    "SGA": ["SellingGeneralAndAdministrativeExpense", "AdministrativeExpense"],
+    "OperatingIncome": ["ProfitLossFromOperatingActivities"],
+    "InterestExpense": ["FinanceCosts", "InterestExpense"],
+    "PretaxIncome": ["ProfitLossBeforeTax"],
+    "IncomeTax": ["IncomeTaxExpenseContinuingOperations"],
+    "NetIncome": ["ProfitLossAttributableToOwnersOfParent", "ProfitLoss"],
+    "EPSBasic": ["BasicEarningsLossPerShare", "BasicEarningsLossPerShareFromContinuingOperations"],
+    "EPSDiluted": ["DilutedEarningsLossPerShare", "DilutedEarningsLossPerShareFromContinuingOperations"],
+    "SharesBasic": ["WeightedAverageShares"],
+    "SharesDiluted": ["AdjustedWeightedAverageShares"],
+    "DA": ["DepreciationAndAmortisationExpense", "DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss",
+           "AdjustmentsForDepreciationAndAmortisationExpense"],
+    "SBC": ["ExpenseFromSharebasedPaymentTransactionsWithEmployees", "AdjustmentsForSharebasedPayments"],
+    "Cash": ["CashAndCashEquivalents"],
+    "ShortTermInvestments": ["ShorttermDepositsNotClassifiedAsCashEquivalents", "CurrentFinancialAssetsAtFairValueThroughProfitOrLoss",
+                             "CurrentInvestments"],
+    "Receivables": ["TradeAndOtherCurrentReceivables", "CurrentTradeReceivables"],
+    "Inventory": ["Inventories"],
+    "CurrentAssets": ["CurrentAssets"],
+    "PPE": ["PropertyPlantAndEquipment"],
+    "OperatingLeaseAssets": ["RightofuseAssets"],
+    "Goodwill": ["Goodwill"],
+    "Intangibles": ["IntangibleAssetsOtherThanGoodwill"],
+    "LongTermInvestments": ["InvestmentsAccountedForUsingEquityMethod", "OtherNoncurrentFinancialAssets"],
+    "NonCurrentAssets": ["NoncurrentAssets"],
+    "TotalAssets": ["Assets"],
+    "AccountsPayable": ["TradeAndOtherCurrentPayables", "TradeAndOtherCurrentPayablesToTradeSuppliers"],
+    "AccruedLiabilities": ["CurrentAccruedExpensesAndOtherCurrentLiabilities"],
+    "ShortTermDebt": ["CurrentBorrowings", "ShorttermBorrowings", "CurrentPortionOfLongtermBorrowings"],
+    "DeferredRevenueCurrent": ["CurrentContractLiabilities"],
+    "CurrentLiabilities": ["CurrentLiabilities"],
+    "LongTermDebt": ["NoncurrentPortionOfNoncurrentBorrowings", "LongtermBorrowings", "NoncurrentBorrowings"],
+    "OperatingLeaseLiabilities": ["NoncurrentLeaseLiabilities"],
+    "NonCurrentLiabilities": ["NoncurrentLiabilities"],
+    "TotalLiabilities": ["Liabilities"],
+    "CommonStockAPIC": ["IssuedCapital"],
+    "RetainedEarnings": ["RetainedEarnings"],
+    "AOCI": ["OtherReserves"],
+    "TreasuryStock": ["TreasuryShares"],
+    "TotalEquity": ["Equity"],
+    "TotalLiabilitiesEquity": ["EquityAndLiabilities"],
+    "DeferredTax": ["DeferredTaxExpenseIncome"],
+    "CFO": ["CashFlowsFromUsedInOperatingActivities"],
+    "Capex": ["PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities", "PurchaseOfPropertyPlantAndEquipment"],
+    "Acquisitions": ["CashFlowsUsedInObtainingControlOfSubsidiariesOrOtherBusinessesClassifiedAsInvestingActivities"],
+    "CFI": ["CashFlowsFromUsedInInvestingActivities"],
+    "Buybacks": ["PaymentsToAcquireOrRedeemEntitysShares"],
+    "Dividends": ["DividendsPaidClassifiedAsFinancingActivities", "DividendsPaid"],
+    "DebtIssued": ["ProceedsFromBorrowingsClassifiedAsFinancingActivities", "ProceedsFromNoncurrentBorrowings"],
+    "DebtRepaid": ["RepaymentsOfBorrowingsClassifiedAsFinancingActivities", "RepaymentsOfNoncurrentBorrowings"],
+    "CFF": ["CashFlowsFromUsedInFinancingActivities"],
+}
+
+
+def reporting_basis(facts: dict):
+    """(taxonomy, currency): 'us-gaap' or 'ifrs-full', and the currency most of the balance sheet is in
+    (USD, EUR, TWD, CNY, ...). Many foreign companies file in their home currency, even under US GAAP."""
+    best = None
+    for tax in ("us-gaap", "ifrs-full"):
+        node = facts.get(tax) or {}
+        for tag in ("Assets", "Revenues", "Revenue", "Equity", "StockholdersEquity", "NetIncomeLoss", "ProfitLoss"):
+            units = (node.get(tag) or {}).get("units") or {}
+            for u, rows in units.items():
+                if "/" in u or u in ("shares", "pure"):
+                    continue
+                n = sum(1 for r in rows if r.get("form") in FORMS)
+                if n and (best is None or n > best[2]):
+                    best = (tax, u, n)
+    return (best[0], best[1]) if best else ("us-gaap", "USD")
 ITEM_BY_LOWER = {it["id"].lower(): it["id"] for it in ITEMS}
 
 # 20-F / 40-F: foreign companies (e.g. Fiverr) that report in US GAAP file yearly on these forms
@@ -312,12 +389,14 @@ def standardise(facts: dict, fye: str | None):
     A, Q = defaultdict(dict), defaultdict(dict)   # A[item][period] = value
     tag_used = defaultdict(dict)                  # which tag supplied each value (audit trail)
 
+    tax, cur = reporting_basis(facts)
+    unit_for = {"flow": cur, "instant": cur, "eps": f"{cur}/shares", "shares": "shares"}
     for it in ITEMS:
-        tags = it.get("tags") or []
-        unit = UNIT_FOR.get(it["kind"], "USD")
+        tags = (IFRS_TAGS.get(it["id"], []) if tax == "ifrs-full" else it.get("tags")) or []
+        unit = unit_for.get(it["kind"], cur)
         sign = it.get("sign", 1)
         for tag in tags:
-            raw = _collect(facts, tag, unit)
+            raw = _collect(facts, tag, unit, tax)
             if not raw:
                 continue
             if it["kind"] == "instant":
@@ -390,6 +469,8 @@ def standardise(facts: dict, fye: str | None):
         "data": {"annual": pack(A, ann_periods), "quarterly": pack(Q, q_periods), "ttm": pack(T, ttm_periods)},
         "latestShares": latest_shares,
         "splits": splits,
+        "currency": cur,
+        "accounting": "IFRS" if tax == "ifrs-full" else "US GAAP",
         "tags": {k: v for k, v in tag_used.items()},
     }
 

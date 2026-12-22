@@ -101,6 +101,30 @@ def write(rel, obj):
         json.dump(obj, f, separators=(",", ":"), default=str)
 
 
+def co_path(t):
+    return os.path.join(OUT, "co", f"{t}.json.gz")
+
+
+def read_co(t):
+    """Company files are stored gzip-compressed (the browser unpacks them); older plain .json is still read."""
+    for p, op in ((co_path(t), gzip.open), (os.path.join(OUT, "co", f"{t}.json"), open)):
+        if os.path.exists(p):
+            try:
+                with op(p, "rt", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                return None
+    return None
+
+
+def write_co(t, co):
+    with gzip.open(co_path(t), "wt", encoding="utf-8", compresslevel=9) as f:
+        json.dump(co, f, separators=(",", ":"), default=str)
+    old = os.path.join(OUT, "co", f"{t}.json")
+    if os.path.exists(old):
+        os.remove(old)
+
+
 def fresh(rel, hours):
     p = os.path.join(OUT, rel)
     return os.path.exists(p) and time.time() - os.path.getmtime(p) < hours * 3600
@@ -136,7 +160,7 @@ def company(info, existing=None, skip=None):
     accn = latest_financial_filing(sub)
     if not accn:
         return None, "none"
-    if existing and existing.get("meta", {}).get("lastAccn") == accn:
+    if existing and existing.get("meta", {}).get("lastAccn") == accn and existing["meta"].get("currency"):
         return existing, "same"
     if skip is not None and skip.get(info["ticker"]) == accn:
         return None, "none"          # checked before: no usable financials, and nothing new filed since
@@ -177,6 +201,7 @@ def company(info, existing=None, skip=None):
             "category": sub.get("category"), "latestShares": std["latestShares"], "splits": std["splits"],
             "edgar": f"https://www.sec.gov/edgar/browse/?CIK={info['cik']}", "updated": time.time(),
             "lastAccn": accn, "annualOnly": not std["periods"]["quarterly"],
+            "currency": std["currency"], "accounting": std["accounting"],
         },
         "periods": std["periods"], "data": std["data"], "filings": filings,
     }, "new"
@@ -247,10 +272,12 @@ def summary(co):
     g = lambda i: (T.get(i) or {}).get(tp) if tp else None
     m = co["meta"]
     return {"ticker": m["ticker"], "cik": m["cik"], "name": m["name"], "sic": m["sic"], "sicDescription": m["sicDescription"],
-            "ttm": tp, "revenue": g("Revenue"), "netIncome": g("NetIncome"), "netMargin": g("NetMargin"),
+            "ttm": tp, "currency": m.get("currency", "USD"), "revenue": g("Revenue"), "netIncome": g("NetIncome"), "netMargin": g("NetMargin"),
             "fcf": g("FCF"), "aliases": []}
 
 
+DATA_LIMIT = 800e6   # bytes for public/terminal-app (the rest of the site is small)
+SKIP_VERSION = 2   # bump when sec_std learns to read more filers, so skipped companies are retried
 ALWAYS = ["FVRR", "UPWK", "ETSY", "SHOP", "SPOT", "SE", "MELI", "BABA", "TSM", "ASML", "NVO", "SONY", "TM", "HDB", "INFY"]
 
 
@@ -275,21 +302,19 @@ def build_companies(n, max_age, budget):
 
     skip_path = os.path.join(OUT, "skip.json")
     skip = json.load(open(skip_path, encoding="utf-8")) if os.path.exists(skip_path) else {}
+    if skip.get("_v") != SKIP_VERSION:  # reading rules changed (IFRS, other currencies): try every skipped company again
+        skip = {"_v": SKIP_VERSION}
     deadline = time.time() + budget
     out, failed, stats = [], 0, {"new": 0, "same": 0, "none": 0, "kept": 0}
     for k, r in enumerate(wanted):
-        if max_age >= 1000 and r["ticker"] in skip:
+        t = r["ticker"]
+        if max_age >= 1000 and t in skip:
             continue               # quick (deploy) mode: known to have no usable financials
-        rel = f"co/{r['ticker']}.json"
-        p = os.path.join(OUT, rel)
-        existing = None
-        if os.path.exists(p):
-            try:
-                existing = json.load(open(p, encoding="utf-8"))
-            except Exception:
-                existing = None
+        existing = read_co(t)
+        p = co_path(t)
+        is_fresh = os.path.exists(p) and time.time() - os.path.getmtime(p) < max_age * 3600
         try:
-            if time.time() > deadline or (existing and fresh(rel, max_age)):
+            if time.time() > deadline or (existing and is_fresh):
                 co, st = existing, "kept"
                 if not co:
                     continue
@@ -299,12 +324,15 @@ def build_companies(n, max_age, budget):
             if not co:
                 continue
             if st == "new":
-                write(rel, co)
+                write_co(t, co)
                 write_xl(co)
-                print(f"  {k + 1:>5} {r['ticker']:<6} {len(co['periods']['annual'])}y {len(co['periods']['quarterly'])}q", flush=True)
-            elif st == "same":
-                os.utime(p)            # checked today: nothing new filed
-                if not os.path.exists(os.path.join(OUT, "xl", r["ticker"], "income-annual.csv")):
+                print(f"  {k + 1:>5} {t:<6} {len(co['periods']['annual'])}y {len(co['periods']['quarterly'])}q {co['meta'].get('currency', '')}", flush=True)
+            else:
+                if not os.path.exists(p):
+                    write_co(t, co)      # convert an older plain .json file
+                elif st == "same":
+                    os.utime(p)          # checked today: nothing new filed
+                if not os.path.exists(os.path.join(OUT, "xl", t, "income-annual.csv")):
                     write_xl(co)
         except Exception as e:
             failed += 1
@@ -325,14 +353,29 @@ def build_companies(n, max_age, budget):
     keep = {c["ticker"] for c in out}
     codir = os.path.join(OUT, "co")
     for fn in os.listdir(codir):
-        if fn.endswith(".json") and fn[:-5] not in keep:
+        if fn.split(".")[0] not in keep:
             os.remove(os.path.join(codir, fn))
+    import shutil
     xldir = os.path.join(OUT, "xl")
     if os.path.isdir(xldir):
-        import shutil
         for d in os.listdir(xldir):
             if d not in keep:
                 shutil.rmtree(os.path.join(xldir, d), ignore_errors=True)
+    # GitHub Pages allows 1 GB for the whole site. If the data gets close, drop the Excel formula files
+    # of the smallest companies first (their statements still show and copy normally).
+    def size(path):
+        return sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(path) for f in fs)
+    total = size(os.path.join(OUT, ".."))
+    print(f"  terminal size: {total / 1e6:.0f} MB", flush=True)
+    for s in reversed(out):
+        if total <= DATA_LIMIT:
+            break
+        d = os.path.join(OUT, "xl", s["ticker"])
+        if os.path.isdir(d):
+            total -= size(d)
+            shutil.rmtree(d, ignore_errors=True)
+    for s in out:
+        s["xl"] = os.path.exists(os.path.join(OUT, "xl", s["ticker"], "income-annual.csv"))
     write("companies.json", out)
     return out, failed
 
@@ -368,7 +411,7 @@ def build_macro(max_age):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--n", type=int, default=int(os.environ.get("TERMINAL_N", 4000)))
+    ap.add_argument("--n", type=int, default=int(os.environ.get("TERMINAL_N", 100000)), help="how many SEC filers to cover (default: all)")
     ap.add_argument("--max-age", type=float, default=20, help="hours before a company is checked for new filings again")
     ap.add_argument("--budget", type=float, default=5 * 3600, help="seconds of downloading before stopping (existing files are kept)")
     a = ap.parse_args()

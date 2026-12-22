@@ -51,6 +51,16 @@ async function getJSON(p) {
   if (!r.ok) throw new Error(r.status === 404 ? 'not found' : r.statusText);
   return r.json();
 }
+// Company files are gzip-compressed to fit thousands of companies on the site; the browser unpacks them.
+async function loadCo(t) {
+  const r = await fetch(DATA + 'co/' + t + '.json.gz', { cache: 'no-cache' });
+  if (r.ok && typeof DecompressionStream !== 'undefined') {
+    const buf = new Uint8Array(await r.arrayBuffer());
+    if (buf[0] === 0x1f && buf[1] === 0x8b) return JSON.parse(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+    return JSON.parse(new TextDecoder().decode(buf));   // already unpacked by the server
+  }
+  return getJSON('co/' + t + '.json');
+}
 async function companies() { if (!COMPANIES) COMPANIES = await getJSON('companies.json'); return COMPANIES; }
 async function findCo(t) { t = t.toUpperCase().replace('.', '-'); const L = await companies(); return L.find(c => c.ticker === t || (c.aliases || []).includes(t)); }
 async function searchLocal(q, n = 12) {
@@ -77,7 +87,7 @@ async function api(path) {
     case 'company': {
       const c = await findCo(parts[1]);
       if (!c) throw new Error(`${parts[1].toUpperCase()} isn't covered. The terminal has ${(await companies()).length.toLocaleString()} companies that publish financial statements with the SEC.`);
-      return getJSON('co/' + c.ticker + '.json');
+      return loadCo(c.ticker);
     }
     case 'peers': {
       const L = await companies(), me = await findCo(parts[1]);
@@ -91,14 +101,18 @@ function toast(msg) {
   clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 2400);
 }
 function destroyCharts() { S.charts.forEach(c => c.destroy()); S.charts = []; S.lw.forEach(c => { try { c.remove(); } catch (e) {} }); S.lw = []; }
-function money(v, d = 1) {
+// Amounts are in each company's reporting currency (USD for most; EUR, TWD, CNY... for foreign filers).
+let CUR = 'USD';
+const CUR_SYM = { USD: '$', EUR: '€', GBP: '£', JPY: '¥', CNY: 'CN¥', INR: '₹', CAD: 'C$', AUD: 'A$', BRL: 'R$', KRW: '₩', TWD: 'NT$', HKD: 'HK$', CHF: 'CHF ', ILS: '₪' };
+const curSym = c => CUR_SYM[c || 'USD'] ?? (c + ' ');
+function money(v, d = 1, cur = CUR) {
   if (!isNum(v)) return '—';
-  const a = Math.abs(v), s = v < 0 ? '−' : '';
-  if (a >= 1e12) return `${s}$${(a / 1e12).toFixed(2)}T`;
-  if (a >= 1e9) return `${s}$${(a / 1e9).toFixed(d)}B`;
-  if (a >= 1e6) return `${s}$${(a / 1e6).toFixed(d)}M`;
-  if (a >= 1e3) return `${s}$${(a / 1e3).toFixed(d)}K`;
-  return `${s}$${a.toFixed(2)}`;
+  const a = Math.abs(v), s = v < 0 ? '−' : '', $ = curSym(cur);
+  if (a >= 1e12) return `${s}${$}${(a / 1e12).toFixed(2)}T`;
+  if (a >= 1e9) return `${s}${$}${(a / 1e9).toFixed(d)}B`;
+  if (a >= 1e6) return `${s}${$}${(a / 1e6).toFixed(d)}M`;
+  if (a >= 1e3) return `${s}${$}${(a / 1e3).toFixed(d)}K`;
+  return `${s}${$}${a.toFixed(2)}`;
 }
 const pct = (v, d = 1) => isNum(v) ? (v * 100).toFixed(d) + '%' : '—';
 const mult = (v, d = 1) => isNum(v) ? v.toFixed(d) + 'x' : '—';
@@ -358,7 +372,7 @@ async function pageHome(main) {
     if (!s) continue;
     grid.append(el('a', { class: 'card hover co-card', href: `#/c/${s.ticker}/overview` },
       el('div', { class: 'row', style: 'flex-wrap:nowrap' }, avatar(s.ticker), el('div', { style: 'min-width:0' }, el('div', { class: 't' }, s.ticker), el('div', { class: 'n' }, titleCase(s.name)))),
-      el('div', { class: 'p stack' }, el('b', { class: 'num' }, money(s.revenue)),
+      el('div', { class: 'p stack' }, el('b', { class: 'num' }, money(s.revenue, 1, s.currency)),
         el('span', { class: 'tiny muted' }, 'Revenue, last 12 months. ', el('span', { class: isNum(s.netMargin) && s.netMargin < 0 ? 'down' : 'up' }, pct(s.netMargin)), ' net margin'))));
   }
 
@@ -398,6 +412,7 @@ async function pageCompany(main, t, tab) {
     return;
   }
   t = co.meta.ticker;
+  CUR = co.meta.currency || 'USD';
   const recent = store.get('lt-recent', []).filter(x => x !== t); recent.unshift(t); store.set('lt-recent', recent.slice(0, 12));
   holder.innerHTML = '';
   const m = co.meta;
@@ -408,7 +423,7 @@ async function pageCompany(main, t, tab) {
     avatar(t, true),
     el('div', {}, el('h1', {}, titleCase(m.name)), el('div', { class: 'meta' },
       el('span', { class: 'badge green' }, t), ...(m.exchanges || []).filter(Boolean).map(x => el('span', { class: 'badge' }, x)),
-      m.sicDescription && el('span', { class: 'badge soft' }, titleCase(m.sicDescription)), el('span', { class: 'tiny muted' }, `Fiscal year ends ${fyeText(m.fiscalYearEnd)}`))),
+      m.sicDescription && el('span', { class: 'badge soft' }, titleCase(m.sicDescription)), el('span', { class: 'tiny muted' }, `Fiscal year ends ${fyeText(m.fiscalYearEnd)}` + (m.currency && m.currency !== 'USD' || m.accounting === 'IFRS' ? `. Reports in ${m.currency}${m.accounting === 'IFRS' ? ' under IFRS' : ''}` : '')))),
     priceBox),
     el('div', { class: 'tabs' }, [['overview', 'Overview'], ['financials', 'Financials'], ['compare', 'Compare'], ['chart', 'Chart'], ['news', 'News'], ['filings', 'Filings']]
       .map(([k, l]) => el('a', { href: `#/c/${co.meta.ticker}/${k}`, class: k === tab ? 'on' : '' }, l)))));
@@ -432,7 +447,7 @@ async function coOverview(body, co) {
   const g = (D, i, p) => (D[i] || {})[p];
   const kp = el('div', { class: 'kpis' });
   body.append(el('div', { class: 'card' }, el('div', { class: 'card-h' }, el('h2', {}, 'Key statistics'), el('span', { class: 'sub' },
-    yearly ? `Fiscal year ${tp || '—'} (this company reports yearly, on Form 20-F)` : `Last 12 months to ${tp ? periodLabel(tp) : '—'}, balance sheet at ${qp ? periodLabel(qp) : '—'}`)), kp));
+    yearly ? `Fiscal year ${tp || '—'} (this company files full accounts once a year)` : `Last 12 months to ${tp ? periodLabel(tp) : '—'}, balance sheet at ${qp ? periodLabel(qp) : '—'}`)), kp));
   const k = (label, v, title) => el('div', { class: 'kpi', title: title || '' }, el('div', { class: 'k' }, label.replace('(TTM)', yearly ? '(FY)' : '(TTM)')), el('div', { class: 'v' }, v));
   const prevT = tps.length >= (yearly ? 2 : 5) ? tps[tps.length - (yearly ? 2 : 5)] : null;
   const rev = g(T, 'Revenue', tp), revPrev = prevT ? g(T, 'Revenue', prevT) : null;
@@ -442,7 +457,7 @@ async function coOverview(body, co) {
     k('Gross margin', pct(g(T, 'GrossMargin', tp))), k('Operating margin', pct(g(T, 'OperatingMargin', tp))), k('Net margin', pct(g(T, 'NetMargin', tp))), k('Free cash flow', money(g(T, 'FCF', tp))),
     k('Total assets', money(g(Q, 'TotalAssets', qp))), k('Cash', money(g(Q, 'Cash', qp))), k('Total debt', money(g(Q, 'TotalDebt', qp))), k('Net debt', money(g(Q, 'NetDebt', qp))),
     k('ROE (TTM)', pct(div(g(T, 'NetIncome', tp), g(Q, 'TotalEquity', qp)))), k('ROA (TTM)', pct(div(g(T, 'NetIncome', tp), g(Q, 'TotalAssets', qp)))),
-    k('Current ratio', mult(g(Q, 'CurrentRatio', qp), 2)), k('EPS diluted (TTM)', isNum(g(T, 'EPSDiluted', tp)) ? '$' + nfmt(g(T, 'EPSDiluted', tp)) : '—'));
+    k('Current ratio', mult(g(Q, 'CurrentRatio', qp), 2)), k('EPS diluted (TTM)', isNum(g(T, 'EPSDiluted', tp)) ? curSym(CUR) + nfmt(g(T, 'EPSDiluted', tp)) : '—'));
 
   const grid = el('div', { class: 'grid g-main', style: 'margin-top:18px' }); body.append(grid);
   const left = el('div'), right = el('div'); grid.append(left, right);
@@ -562,7 +577,7 @@ function autoUnit(cos, freq, periodsList) {
   return mx >= 5e10 ? 1e9 : mx >= 5e6 ? 1e6 : 1e3;
 }
 const UNIT = { full: 1, K: 1e3, M: 1e6, B: 1e9 };
-const UNIT_NAME = { 1: 'US dollars', 1e3: 'USD thousands', 1e6: 'USD millions', 1e9: 'USD billions' };
+const UNIT_NAME = new Proxy({ 1: '', 1e3: ' thousands', 1e6: ' millions', 1e9: ' billions' }, { get: (o, k) => (CUR === 'USD' ? 'USD' : CUR) + (o[k] || '') });
 function decimalsFor(state, unit) { return state.dec !== 'auto' ? +state.dec : unit >= 1e9 ? 2 : unit === 1 ? 0 : 0; }
 
 // value for one cell → { v: number|null (what goes to Excel), fmt }
@@ -811,7 +826,7 @@ function coFinancials(body, co) {
     const unit = parts[0].mdl.unit;
     const presName = (PRES[F.st].find(([k]) => k === F.pres[F.st]) || [])[1];
     const info = () => ({ title: `${titleCase(co.meta.name)} (${t}) — ${ST_NAMES[F.st]}`, sheet: ST_NAMES[F.st].slice(0, 31),
-      subtitle: `${F.freq === 'ttm' ? 'Trailing twelve months' : F.freq === 'annual' ? 'Annual' : 'Quarterly'} · ${presName} · ${F.view === 'values' ? UNIT_NAME[unit] + ' (per-share data in $, shares in millions)' : viewName(F.view)}`,
+      subtitle: `${F.freq === 'ttm' ? 'Trailing twelve months' : F.freq === 'annual' ? 'Annual' : 'Quarterly'} · ${presName} · ${F.view === 'values' ? UNIT_NAME[unit] + ` (per-share data in ${CUR}, shares in millions)` : viewName(F.view)}`,
       source: `Source: SEC EDGAR filings (CIK ${co.meta.cik}), standardised by Ledger Terminal. Generated ${new Date().toLocaleDateString()}.` });
     const fname = () => `${t}_${F.st}_${F.freq}`;
     const opts = (key, list, after) => el('select', { onchange: e => { F[key] = e.target.value; after && after(); draw(); } }, list.map(([v, l]) => el('option', { value: v, selected: F[key] === v }, l)));
@@ -826,7 +841,7 @@ function coFinancials(body, co) {
         el('label', { class: 'field' }, el('span', {}, 'From'), opts('from', [['', 'Default'], ...all.map(p => [p, periodLabel(p)])])),
         el('label', { class: 'field' }, el('span', {}, 'To'), opts('to', [['', 'Latest'], ...all.map(p => [p, periodLabel(p)])])),
         el('label', { class: 'field' }, el('span', {}, 'Order'), opts('order', [['asc', 'Oldest → newest'], ['desc', 'Newest → oldest']]))),
-      exportBar(() => parts, F, info, fname, draw, null, () => xlUrl(t, F.st, F.freq)));
+      exportBar(() => parts, F, info, fname, draw, null, ((COMPANIES || []).find(c => c.ticker === t) || {}).xl === false || !co.periods[F.freq].length ? null : () => xlUrl(t, F.st, F.freq)));
     const onSelect = id => { F.sel = F.sel.includes(id) ? F.sel.filter(x => x !== id) : [...F.sel, id].slice(-6); draw(); };
     const formula = null;   // live WEBSERVICE formulas need the desktop Ledger Terminal server
     if (parts.length > 1) {
@@ -955,7 +970,8 @@ async function coCompare(body, co) {
       exportBar(() => parts, C, info, () => `compare_${cos.map(c => c.meta.ticker).join('-')}_${C.st}`, draw),
       renderTable(mdl, C, { redraw: draw, selected: [C.sel], onSelect: id => { C.sel = id; draw(); }, groups: parts[0].groups, corner: ST_NAMES[C.st] }),
       el('div', { class: 'table-note' }, el('span', {}, info().subtitle),
-        el('span', {}, 'Fiscal year ends: ' + cos.map(c => `${c.meta.ticker} ${fyeText(c.meta.fiscalYearEnd)}`).join(', '))));
+        el('span', {}, 'Fiscal year ends: ' + cos.map(c => `${c.meta.ticker} ${fyeText(c.meta.fiscalYearEnd)}`).join(', ')),
+        new Set(cos.map(c => c.meta.currency || 'USD')).size > 1 && el('span', {}, 'Currencies differ: ' + cos.map(c => `${c.meta.ticker} ${c.meta.currency || 'USD'}`).join(', ') + '. Compare percentages, not amounts.')));
     // chart of the selected line
     chartCard.innerHTML = '';
     const row = mdl.rows.find(r => r.id === C.sel) || mdl.rows.find(r => r.type === 'row');
